@@ -57,6 +57,9 @@ jobs:
 
       - name: Unzip artifact for deployment
         run: unzip release.zip
+      
+      - name: Set up .env file
+        run: echo ${{ secrets.ENV_FILE }} | base64 --decode > .env
 
       - name: 'Deploy to Azure Web App'
         uses: azure/webapps-deploy@v2
