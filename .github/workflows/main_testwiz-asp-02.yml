@@ -37,7 +37,7 @@ jobs:
       - name: Upload artifact for deployment jobs
         uses: actions/upload-artifact@v3
         with:
-          name: python-app
+          name: python-bot4
           path: |
             release.zip
             !venv/
@@ -53,7 +53,7 @@ jobs:
       - name: Download artifact from build job
         uses: actions/download-artifact@v3
         with:
-          name: python-app
+          name: python-bot4
 
       - name: Unzip artifact for deployment
         run: unzip release.zip
