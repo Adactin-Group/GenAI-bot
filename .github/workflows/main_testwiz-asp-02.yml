@@ -58,8 +58,8 @@ jobs:
       - name: Unzip artifact for deployment
         run: unzip release.zip
       
-      - name: Set up .env file
-        run: echo ${{ secrets.ENV_FILE }} | base64 --decode > .env
+      - name: Set up environment variables
+        run: echo "GOOGLE_API_KEY=${{ secrets.GOOGLE_API_KEY }}" >> $GITHUB_ENV
 
       - name: 'Deploy to Azure Web App'
         uses: azure/webapps-deploy@v2
