@@ -65,3 +65,5 @@ jobs:
           app-name: 'testwiz-asp-02'
           slot-name: 'Production'
           publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE_DAACA13FF4CE4CA5A9D771827B58B50A }}
+          APP_SETTINGS: |
+            $(cat .env | base64)
