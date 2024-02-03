@@ -15,8 +15,8 @@ import logging
 logging.basicConfig(level=logging.INFO)
 
 load_dotenv()
-google_api_key=os.getenv("GOOGLE_API_KEY")
-genai.configure(google_api_key=os.getenv("GOOGLE_API_KEY"))
+#google_api_key=os.getenv("GOOGLE_API_KEY")
+genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
 
 
 def get_text_from_files(files):
