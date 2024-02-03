@@ -49,7 +49,7 @@ def get_text_chunks(text):
 
 def get_vector_store(text_chunks):
     # logging.info("GOOGLE_API_KEY: %s", os.environ.get('GOOGLE_API_KEY'))
-    embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001", api_key=os.environ.get("GOOGLE_API_KEY"))
+    embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001", google_api_key=os.environ.get("GOOGLE_API_KEY"))
     documents = [Document(page_content=chunk) for chunk in text_chunks]  # Assign page_content
     vector_store = FAISS.from_documents(documents, embedding=embeddings)
     # vector_store.save_local("faiss_index")
@@ -80,7 +80,7 @@ def user_input(user_question):
     #     st.warning("Please upload files and click 'Process' before asking a question.")
     #     return
 
-    embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001", api_key=os.environ.get("GOOGLE_API_KEY"))
+    embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001", google_api_key=os.environ.get("GOOGLE_API_KEY"))
     new_db = FAISS.load_local("faiss_index", embeddings)
     docs = new_db.similarity_search(user_question)
 
