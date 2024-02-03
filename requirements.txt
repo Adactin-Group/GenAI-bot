@@ -13,6 +13,7 @@ click==8.1.7
 colorama==0.4.6
 dataclasses-json==0.6.4
 docx==0.2.4
+et-xmlfile==1.1.0
 exceptiongroup==1.2.0
 faiss-cpu==1.7.4
 filelock==3.13.1
@@ -50,6 +51,7 @@ mdurl==0.1.2
 multidict==6.0.5
 mypy-extensions==1.0.0
 numpy==1.26.3
+openpyxl==3.1.2
 packaging==23.2
 pandas==2.2.0
 pillow==10.2.0
