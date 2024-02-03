@@ -13,8 +13,8 @@ from dotenv import load_dotenv
 from langchain.docstore.document import Document
 
 load_dotenv()
-os.getenv("GOOGLE_API_KEY")
-genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
+google_api_key=os.getenv("GOOGLE_API_KEY")
+genai.configure(google_api_key=os.getenv("GOOGLE_API_KEY"))
 
 
 def get_text_from_files(files):
