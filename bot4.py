@@ -49,8 +49,8 @@ def get_vector_store(text_chunks):
     embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001")
     documents = [Document(page_content=chunk) for chunk in text_chunks]  # Assign page_content
     vector_store = FAISS.from_documents(documents, embedding=embeddings)
-    vector_store.save_local("faiss_index")
-    # return vector_store
+    # vector_store.save_local("faiss_index")
+    return vector_store
 
 
 def get_conversational_chain():
@@ -77,7 +77,7 @@ def user_input(user_question):
     #     st.warning("Please upload files and click 'Process' before asking a question.")
     #     return
 
-    embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001")
+    embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001", google_api_key=os.environ.get('GOOGLE_API_KEY'))
     new_db = FAISS.load_local("faiss_index", embeddings)
     docs = new_db.similarity_search(user_question)
 
