@@ -59,7 +59,13 @@ jobs:
         run: unzip release.zip
         
       - name: Save vector store locally
-        run: mkdir -p faiss_index && mv release/faiss_index faiss_index
+        run: |
+          mkdir -p faiss_index
+          if [ -d "release/faiss_index" ]; then
+            mv release/faiss_index faiss_index
+          else
+            echo "faiss_index directory not found in release directory."
+          fi
 
       - name: 'Deploy to Azure Web App'
         uses: azure/webapps-deploy@v2
