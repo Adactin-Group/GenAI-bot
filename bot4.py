@@ -1,4 +1,5 @@
 import streamlit as st
+import streamlit_toggle as tog
 from PyPDF2 import PdfReader
 import docx
 from langchain.text_splitter import RecursiveCharacterTextSplitter
@@ -99,26 +100,120 @@ def user_input(user_question):
 
 
 def main():
-    st.set_page_config("Chat with Adactin Bot", page_icon=":🤖:")
-    st.image("./adactin_logo.jpg", use_column_width=False, width=150)
-    st.title("Chat with your Documents")
-    files = st.file_uploader("Upload PDF or DOC/DOCX Files", accept_multiple_files=True)
-    if st.button("Submit & Process"):
-        with st.spinner("Processing..."):
-            raw_text = get_text_from_files(files)
-            if not raw_text:  # Check for any errors during file reading
-                st.error("Failed to read any files. Check for errors and try again.")
-            else:
-                text_chunks = get_text_chunks(raw_text)
-                get_vector_store(text_chunks)
-                st.success("Done")
+    # st.set_page_config("Adactin Bot", page_icon=":🤖:")
+    # st.title("Chat with Adactin Bot")
 
-    user_question = st.text_input("Ask a Question from the Files")
-
-    if user_question:
-        user_input(user_question)
+    # st.image("./adactin_logo.jpg", use_column_width=False, width=150)
+    # st.title("Chat with your Documents")
 
 
+    
+    st.markdown(
+    """
+    <style>
+    .reportview-container {
+        width: 100%;
+        padding-right: 0;
+        padding-left: 0;
+        }
+    .main {
+        max-width: 100%;
+        }
+    [data-testid="stAppViewBlockContainer"] {
+        width: 100%; /* Set the width to 100% */
+        max-width: 128rem; /* Set the max width to 128rem */
+        margin: 0 auto; /* Center the container horizontally */
+    }
+    [data-testid="stVerticalBlockBorderWrapper"] {
+        width: 100%; /* Set the width to 100% */
+        max-width: 128rem; /* Set the max width to 128rem */
+        margin: 0 auto; /* Center the container horizontally */
+    }
+    [data-testid="stFileUploader"] {
+        width: 50%; /* Set the width to 100% */
+        margin-left: 20%; /* Set the max width to 128rem */
+    }
+
+    [data-testid="textInputRootElement"] {
+        width: 50%; /* Set the width to 100% */
+        margin-left: 20%; /* Set the max width to 128rem */
+    }
+
+    [data-testid="baseButton-secondary"] {
+        margin-left: 37%; /* Set the max width to 128rem */
+    } 
+
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+    # .st-emotion-cache-g4zimm
+    
+    custom_html = """
+    <div class="banner">
+        <img src="https://www.onlinedigitalcompany.com/adactin/wp-content/uploads/2023/04/adactin-Logo-1-removebg-preview.png" alt="Banner Image">
+        <h1 class="chat-title">Chat with your document</h1>
+    </div>
+
+    <style>
+        .banner {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 50px;
+        }
+
+        .banner img {
+            width: 100px; /* Adjust the width of the image as needed */
+            margin-right: auto; /* Add some space between the image and the text */
+
+        }
+
+        .chat-title {
+            text-align: center;
+            font-family: Arial, sans-serif;
+            margin-right: 40%;
+        }
+    </style>
+    """
+    # Display the custom HTML
+    st.components.v1.html(custom_html)
+    st.sidebar.toggle(label="Dark Theme", key="Key1",
+                      )
+
+    # st.markdown("---")
+
+
+    with st.container(border=True):
+        files = st.file_uploader("Upload PDF or DOC/DOCX Files", accept_multiple_files=True)
+        if st.button("Submit & Process"):
+            with st.spinner("Processing..."):
+                raw_text = get_text_from_files(files)
+                if not raw_text:  # Check for any errors during file reading
+                    st.error("Failed to read any files. Check for errors and try again.")
+                else:
+                    text_chunks = get_text_chunks(raw_text)
+                    get_vector_store(text_chunks)
+                    st.success("Done")
+
+    with st.container(border=True):
+        user_question = st.text_input("",
+            value="", 
+            key="user_input", 
+            placeholder="Enter Search Text",
+        )
+        if user_question:
+            user_input(user_question)
+        # user_question = st.text_input("Ask a Question from the Files")
+
+        # if user_question:
+        #     user_input(user_question)
+
+    # st.markdown("---")
+    with st.container(border=False,height=145):
+            st.write("")
+    st.write("This is the footer.")
 if __name__ == "__main__":
     main()
 
