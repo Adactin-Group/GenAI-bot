@@ -1,5 +1,6 @@
 import streamlit as st
 from PyPDF2 import PdfReader
+import base64
 import docx
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 import os
@@ -96,28 +97,41 @@ def user_input(user_question):
 
     st.write("\nReply:")
     st.write(response["output_text"])
+    
+#@st.cache(allow_output_mutation=True)
+def get_base64_of_bin_file(bin_file):
+    with open(bin_file, 'rb') as f:
+        data = f.read()
+    return base64.b64encode(data).decode()
+
+def set_png_as_page_bg(png_file):
+    bin_str = get_base64_of_bin_file(png_file)
+    page_bg_img = f"""
+    <style>
+    [data-testid="stAppViewContainer"] > .main {{
+    background-image: url("data:image/png;base64,%s");
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    background-attachment: local;
+    }}
+    [data-testid="stHeader"] {{
+    background: rgba(0,0,0,0);
+    }}
+    </style>  
+    """ % bin_str
+    
+    st.markdown(page_bg_img, unsafe_allow_html=True)
+    return
+
 
 
 def main():
     st.set_page_config("Chat with Adactin Bot", page_icon=":books:")
     #image = Image.open('/home/ddutt/Pictures/Suzieq-logo-2.jpg')
     #st.image("./adactin_logo.jpg", use_column_width=False, width=90)
-    
-    page_bg_img = f"""
-        <style>
-        [data-testid="stAppViewContainer"] > .main {{
-        background-image: url("https://i.postimg.cc/4xgNnkfX/Untitled-design.png");
-        background-size: cover;
-        background-position: center center;
-        background-repeat: no-repeat;
-        background-attachment: local;
-        }}
-        [data-testid="stHeader"] {{
-        background: rgba(0,0,0,0);
-        }}
-        </style>
-    """
-    st.markdown(page_bg_img, unsafe_allow_html=True)
+    #st.markdown(page_bg_img, unsafe_allow_html=True)
+    set_png_as_page_bg('./AIImagesBG.png')
     
     title_container = st.container(height=500)
     #col1, col2 = st.columns((4,1))
