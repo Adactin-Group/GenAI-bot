@@ -100,13 +100,13 @@ def user_input(user_question):
 
 
 def main():
-    # st.set_page_config("Adactin Bot", page_icon=":🤖:")
+    st.set_page_config("Adactin Bot", page_icon=":🤖:")
     # st.title("Chat with Adactin Bot")
 
     # st.image("./adactin_logo.jpg", use_column_width=False, width=150)
     # st.title("Chat with your Documents")
 
-
+    st.sidebar.toggle(label="Dark Theme", key="Key1",)
     
     st.markdown(
     """
@@ -125,23 +125,32 @@ def main():
         margin: 0 auto; /* Center the container horizontally */
     }
     [data-testid="stVerticalBlockBorderWrapper"] {
-        width: 100%; /* Set the width to 100% */
+        width: 70%; /* Set the width to 100% */
         max-width: 128rem; /* Set the max width to 128rem */
         margin: 0 auto; /* Center the container horizontally */
     }
     [data-testid="stFileUploader"] {
-        width: 50%; /* Set the width to 100% */
-        margin-left: 20%; /* Set the max width to 128rem */
+        width: 100%; /* Set the width to 100% */
+        margin-left: 0%; /* Set the max width to 128rem */
     }
 
     [data-testid="textInputRootElement"] {
-        width: 50%; /* Set the width to 100% */
-        margin-left: 20%; /* Set the max width to 128rem */
+        width: 100%; /* Set the width to 100% */
+        margin-left: 0%; /* Set the max width to 128rem */
     }
 
     [data-testid="baseButton-secondary"] {
         margin-left: 37%; /* Set the max width to 128rem */
     } 
+
+  
+    [data-testid="stHeader"] {
+                background-image: url(https://www.onlinedigitalcompany.com/adactin/wp-content/uploads/2023/04/adactin-Logo-1-removebg-preview.png);
+                background-repeat: no-repeat;
+                background-position: 19%;
+                height: 10%;
+                background-size: 4%;
+            }
 
     </style>
     """,
@@ -151,8 +160,8 @@ def main():
     
     custom_html = """
     <div class="banner">
-        <img src="https://www.onlinedigitalcompany.com/adactin/wp-content/uploads/2023/04/adactin-Logo-1-removebg-preview.png" alt="Banner Image">
-        <h1 class="chat-title">Chat with your document</h1>
+        
+        <h1 class="chat-title pulse-text">Chat with Adactin Bot</h1>
     </div>
 
     <style>
@@ -161,7 +170,7 @@ def main():
             align-items: center;
             justify-content: center;
             width: 100%;
-            height: 50px;
+            padding-left: 15%;
         }
 
         .banner img {
@@ -175,15 +184,27 @@ def main():
             font-family: Arial, sans-serif;
             margin-right: 40%;
         }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .pulse-text {
+            animation: pulse 2s ease-in-out infinite;
+        }
+        }
     </style>
     """
     # Display the custom HTML
     st.components.v1.html(custom_html)
-    st.sidebar.toggle(label="Dark Theme", key="Key1",
-                      )
-
-    # st.markdown("---")
-
 
     with st.container(border=True):
         files = st.file_uploader("Upload PDF or DOC/DOCX Files", accept_multiple_files=True)
@@ -213,7 +234,42 @@ def main():
     # st.markdown("---")
     with st.container(border=False,height=145):
             st.write("")
-    st.write("This is the footer.")
+
+   #region
+    footer="""
+        <div class="footer">
+        <p>Footer</p>
+        </div>
+
+        <style>
+        a:link , a:visited{
+        color: blue;
+        background-color: transparent;
+        text-decoration: underline;
+        }
+
+        a:hover,  a:active {
+        color: red;
+        background-color: transparent;
+        text-decoration: underline;
+        }
+
+        .footer {
+        position: fixed;
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        background-color: white;
+        color: black;
+        text-align: center;
+        }
+        </style>
+
+        """
+    st.markdown(footer,unsafe_allow_html=True)
+   #end region
+            
+            
 if __name__ == "__main__":
     main()
 
