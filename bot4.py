@@ -11,6 +11,8 @@ from langchain.chains.question_answering import load_qa_chain
 from langchain.prompts import PromptTemplate
 from dotenv import load_dotenv
 from langchain.docstore.document import Document
+import logging
+logging.basicConfig(level=logging.INFO)
 
 load_dotenv()
 os.getenv("GOOGLE_API_KEY")
@@ -46,10 +48,12 @@ def get_text_chunks(text):
 
 
 def get_vector_store(text_chunks):
-    embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001")
+    # logging.info("GOOGLE_API_KEY: %s", os.environ.get('GOOGLE_API_KEY'))
+    embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001", google_api_key=os.environ.get("GOOGLE_API_KEY"))
     documents = [Document(page_content=chunk) for chunk in text_chunks]  # Assign page_content
     vector_store = FAISS.from_documents(documents, embedding=embeddings)
     vector_store.save_local("faiss_index")
+    #return vector_store
 
 
 def get_conversational_chain():
@@ -76,7 +80,7 @@ def user_input(user_question):
     #     st.warning("Please upload files and click 'Process' before asking a question.")
     #     return
 
-    embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001")
+    embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001", google_api_key=os.environ.get("GOOGLE_API_KEY"))
     new_db = FAISS.load_local("faiss_index", embeddings)
     docs = new_db.similarity_search(user_question)
 

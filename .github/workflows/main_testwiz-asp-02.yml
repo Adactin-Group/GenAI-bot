@@ -37,7 +37,7 @@ jobs:
       - name: Upload artifact for deployment jobs
         uses: actions/upload-artifact@v3
         with:
-          name: python-app
+          name: python-bot
           path: |
             release.zip
             !venv/
@@ -53,10 +53,19 @@ jobs:
       - name: Download artifact from build job
         uses: actions/download-artifact@v3
         with:
-          name: python-app
+          name: python-bot
 
       - name: Unzip artifact for deployment
         run: unzip release.zip
+        
+      - name: Save vector store locally
+        run: |
+          mkdir -p faiss_index
+          if [ -d "release/faiss_index" ]; then
+            mv release/faiss_index faiss_index
+          else
+            echo "faiss_index directory not found in release directory."
+          fi
 
       - name: 'Deploy to Azure Web App'
         uses: azure/webapps-deploy@v2
@@ -65,3 +74,7 @@ jobs:
           app-name: 'testwiz-asp-02'
           slot-name: 'Production'
           publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE_DAACA13FF4CE4CA5A9D771827B58B50A }}
+          APP_SETTINGS: |
+            $(cat .env | base64)
+    
+            
