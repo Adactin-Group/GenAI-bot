@@ -96,20 +96,49 @@ def user_input(user_question):
 
 def main():
     st.set_page_config("Chat PDF", page_icon=":books:")
-    st.image("./adactin_logo.jpg", use_column_width=False, width=150)
-    st.title("Chat with your Documents")
-    files = st.file_uploader("Upload PDF or DOC/DOCX Files", accept_multiple_files=True)
-    if st.button("Submit & Process"):
+    #image = Image.open('/home/ddutt/Pictures/Suzieq-logo-2.jpg')
+    #st.image("./adactin_logo.jpg", use_column_width=False, width=90)
+    
+    page_bg_img = f"""
+        <style>
+        [data-testid="stAppViewContainer"] > .main {{
+        background-image: url("https://i.postimg.cc/4xgNnkfX/Untitled-design.png");
+        background-size: cover;
+        background-position: center center;
+        background-repeat: no-repeat;
+        background-attachment: local;
+        }}
+        [data-testid="stHeader"] {{
+        background: rgba(0,0,0,0);
+        }}
+        </style>
+    """
+    st.markdown(page_bg_img, unsafe_allow_html=True)
+    
+    title_container = st.container(height=500)
+    #col1, col2 = st.columns((4,1))
+    col1, col2 = title_container.columns((4,1))
+    with title_container:
+            with col1:
+                 st.markdown('<h1 style="color: #067AC2;max-width: 1000px;">Chat with your Documents</h1>',
+                            unsafe_allow_html=True)
+            with col2:
+                st.image("./adactin_logo.jpg", width=120)
+    #st.title("Chat with your Documents")
+    files = title_container.file_uploader("Upload PDF or DOC/DOCX Files", accept_multiple_files=True)
+    if title_container.button("Submit & Process"):
         with st.spinner("Processing..."):
             raw_text = get_text_from_files(files)
             if not raw_text:  # Check for any errors during file reading
-                st.error("Failed to read any files. Check for errors and try again.")
+                title_container.error("Failed to read any files. Check for errors and try again.")
             else:
                 text_chunks = get_text_chunks(raw_text)
                 get_vector_store(text_chunks)
-                st.success("Done")
+                title_container.success("Done")
 
-    user_question = st.text_input("Ask a Question from the Files")
+    user_question = title_container.text_input("Ask a Question from the Files")
+    
+    
 
     if user_question:
         user_input(user_question)
