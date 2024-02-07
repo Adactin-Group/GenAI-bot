@@ -127,7 +127,7 @@ def set_png_as_page_bg(png_file):
 
 
 def main():
-    st.set_page_config("Chat with Adactin Bot", page_icon=":books:")
+    st.set_page_config("Chat with Adactin Bot", page_icon="🤖")
     #image = Image.open('/home/ddutt/Pictures/Suzieq-logo-2.jpg')
     #st.image("./adactin_logo.jpg", use_column_width=False, width=90)
     #st.markdown(page_bg_img, unsafe_allow_html=True)
