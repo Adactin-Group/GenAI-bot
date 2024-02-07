@@ -99,7 +99,7 @@ def user_input(user_question):
 
 
 def main():
-    st.set_page_config("Chat PDF", page_icon=":books:")
+    st.set_page_config("Chat with Adactin Bot", page_icon=":books:")
     #image = Image.open('/home/ddutt/Pictures/Suzieq-logo-2.jpg')
     #st.image("./adactin_logo.jpg", use_column_width=False, width=90)
     
