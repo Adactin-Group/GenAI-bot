@@ -126,6 +126,20 @@ def set_png_as_page_bg(png_file):
     st.markdown(page_bg_img, unsafe_allow_html=True)
     return
 
+def set_headerImage(headerFile):
+    bin_str = get_base64_of_bin_file(headerFile)
+    page_bg_img = f"""
+    <style>
+    [data-testid="stHeader"] {{
+    background-image: url("data:image/png;base64,%s");
+    
+    }}
+    </style>  
+    """ % bin_str
+    
+    st.markdown(page_bg_img, unsafe_allow_html=True)
+    return
+
 def page_setup():
     st.markdown(
     """
@@ -164,12 +178,16 @@ def page_setup():
 
   
     [data-testid="stHeader"] {
-                background-image: url(https://www.onlinedigitalcompany.com/adactin/wp-content/uploads/2023/04/adactin-Logo-1-removebg-preview.png);
+                
                 background-repeat: no-repeat;
                 background-position: 1%;
                 height: 11%;
                 background-size: 5%;
-            }
+    }
+
+    [data-testid="stIFrame"]{
+        color-scheme : unset !important;
+    }
 
     </style>
     """,
@@ -181,7 +199,7 @@ def page_setup():
         
         <h1 class="chat-title pulse-text">Chat with Adactin Bot</h1>
     </div>
-
+    
     <style>
         .banner {
             display: flex;
@@ -189,6 +207,8 @@ def page_setup():
             justify-content: center;
             width: 100%;
             padding-left: 15%;
+            color-scheme : unset;
+
         }
 
         .banner img {
@@ -219,8 +239,11 @@ def page_setup():
         .pulse-text {
             animation: pulse 2s ease-in-out infinite;
             color: blue;
-        }
-        }
+            }
+        
+
+
+        
     </style>
     """
     # Display the custom HTML
@@ -266,7 +289,7 @@ def main():
     st.set_page_config("Adactin Bot", page_icon=":🤖:")
     set_png_as_page_bg('./AIImagesBG.png')
     page_setup()
-        
+    set_headerImage('./adactin_logo.png')
 
     with st.container(border=True):
         files = st.file_uploader("Upload PDF or DOC/DOCX Files", accept_multiple_files=True)
