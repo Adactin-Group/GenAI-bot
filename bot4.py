@@ -196,7 +196,6 @@ def page_setup():
         
     custom_html = """
     <div class="banner">
-        
         <h1 class="chat-title pulse-text">Chat with Adactin Bot</h1>
     </div>
     
@@ -221,7 +220,7 @@ def page_setup():
             text-align: center;
             font-family: Arial, sans-serif;
             margin-right: 40%;
-            height: 55px;
+            height: 25px;
         }
 
         @keyframes pulse {
@@ -285,12 +284,30 @@ def applyFooter():
     st.markdown(footer,unsafe_allow_html=True)
     return
 
+def login():
+    expander_Login = st.expander("Login")
+    #expander_Login.write("Please login.")
+    expander_Login.text_input("User Id")
+    expander_Login.text_input("Password")   
+    expander_Login.button("Login")
+
+def register():
+    expander_Register = st.expander("Register")
+    expander_Register.text_input("Enter User Id")
+    expander_Register.text_input("Enter Email Id") 
+    expander_Register.text_input("Enter Password")   
+    expander_Register.text_input("Confitm Password")
+    #expander_Register.write("Please register.")
+    expander_Register.button("Register")
+    
 def main():
     st.set_page_config("Adactin Bot", page_icon=":🤖:")
     set_png_as_page_bg('./images/AIImagesBG.png')
     page_setup()
     set_headerImage('./images/adactin_logo.jpg')
-
+    login()
+    register()
+    
     with st.container(border=True):
         files = st.file_uploader("Upload PDF or DOC/DOCX Files", accept_multiple_files=True)
         if st.button("Read files"):
