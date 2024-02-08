@@ -287,9 +287,9 @@ def applyFooter():
 
 def main():
     st.set_page_config("Adactin Bot", page_icon=":🤖:")
-    set_png_as_page_bg('./AIImagesBG.png')
+    set_png_as_page_bg('./images/AIImagesBG.png')
     page_setup()
-    set_headerImage('./adactin_logo.png')
+    set_headerImage('./images/adactin_logo.jpg')
 
     with st.container(border=True):
         files = st.file_uploader("Upload PDF or DOC/DOCX Files", accept_multiple_files=True)

@@ -126,7 +126,7 @@ def main():
     # image = Image.open('/home/ddutt/Pictures/Suzieq-logo-2.jpg')
     # st.image("./adactin_logo.jpg", use_column_width=False, width=90)
     # st.markdown(page_bg_img, unsafe_allow_html=True)
-    set_png_as_page_bg('./AIImagesBG.png')
+    set_png_as_page_bg('./images/AIImagesBG.png')
 
     title_container = st.container(height=500)
     # col1, col2 = st.columns((4,1))
@@ -136,7 +136,7 @@ def main():
             st.markdown('<h1 style="color: #067AC2;max-width: 1000px;">Chat with your Documents</h1>',
                         unsafe_allow_html=True)
         with col2:
-            st.image("./adactin_logo.jpg", width=120)
+            st.image("./images/adactin_logo.jpg", width=120)
     # st.title("Chat with your Documents")
     files = title_container.file_uploader("Upload PDF or DOC/DOCX Files", accept_multiple_files=True)
     if title_container.button("Submit & Process"):
