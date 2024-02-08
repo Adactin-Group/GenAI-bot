@@ -1,8 +1,7 @@
 import streamlit as st
 from PyPDF2 import PdfReader
-import docx
+import os, docx, base64
 from langchain.text_splitter import RecursiveCharacterTextSplitter
-import os
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 import google.generativeai as genai
 from langchain_community.vectorstores import FAISS
@@ -59,17 +58,17 @@ def get_text_chunks(text):
 
 
 def get_vector_store(text_chunks):
-    embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001")
+    embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001", google_api_key=os.environ.get("GOOGLE_API_KEY"))
     documents = [Document(page_content=chunk) for chunk in text_chunks]  # Assign page_content
     vector_store = FAISS.from_documents(documents, embedding=embeddings)
     vector_store.save_local("faiss_index")
-    #return vector_store
+    # return vector_store
 
 
 def get_conversational_chain():
     prompt_template = """
     Answer the question as detailed as possible from the provided context, make sure to provide all the details. If the answer is not in the provided context, just say, 
-    "the answer is not available in the context." Don't provide the wrong answer. give all the answers and the references\n\n
+    "the answer is not available in the document, Try Again." Don't provide the wrong answer. give all the answers and the references\n\n
     Context:\n {context}?\n
     Question: \n{question}\n
     Answer:
@@ -82,7 +81,7 @@ def get_conversational_chain():
 
 
 def user_input(user_question):
-    embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001")
+    embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001", google_api_key=os.environ.get("GOOGLE_API_KEY"))
     new_db = FAISS.load_local("faiss_index", embeddings)
     docs = new_db.similarity_search(user_question)
     chain = get_conversational_chain()
@@ -94,12 +93,53 @@ def user_input(user_question):
     st.write(response["output_text"])
 
 
+# @st.cache(allow_output_mutation=True)
+def get_base64_of_bin_file(bin_file):
+    with open(bin_file, 'rb') as f:
+        data = f.read()
+    return base64.b64encode(data).decode()
+
+
+def set_png_as_page_bg(png_file):
+    bin_str = get_base64_of_bin_file(png_file)
+    page_bg_img = f"""
+    <style>
+    [data-testid="stAppViewContainer"] > .main {{
+    background-image: url("data:image/png;base64,%s");
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    background-attachment: local;
+    }}
+    [data-testid="stHeader"] {{
+    background: rgba(0,0,0,0);
+    }}
+    </style>  
+    """ % bin_str
+
+    st.markdown(page_bg_img, unsafe_allow_html=True)
+    return
+
+
 def main():
     st.set_page_config("Chat with Adactin Bot", page_icon="🤖")
-    st.image("./adactin_logo.jpg", use_column_width=False, width=150)
-    st.title("Chat with your Documents")
-    files = st.file_uploader("Upload PDF, DOC/DOCX, Excel, or CSV Files", accept_multiple_files=True)
-    if st.button("Submit & Process"):
+    # image = Image.open('/home/ddutt/Pictures/Suzieq-logo-2.jpg')
+    # st.image("./adactin_logo.jpg", use_column_width=False, width=90)
+    # st.markdown(page_bg_img, unsafe_allow_html=True)
+    set_png_as_page_bg('./AIImagesBG.png')
+
+    title_container = st.container(height=500)
+    # col1, col2 = st.columns((4,1))
+    col1, col2 = title_container.columns((4, 1))
+    with title_container:
+        with col1:
+            st.markdown('<h1 style="color: #067AC2;max-width: 1000px;">Chat with your Documents</h1>',
+                        unsafe_allow_html=True)
+        with col2:
+            st.image("./adactin_logo.jpg", width=120)
+    # st.title("Chat with your Documents")
+    files = title_container.file_uploader("Upload PDF or DOC/DOCX Files", accept_multiple_files=True)
+    if title_container.button("Submit & Process"):
         with st.spinner("Processing..."):
             raw_text = get_text_from_files(files)
             if not raw_text:  # Check for any errors during file reading
