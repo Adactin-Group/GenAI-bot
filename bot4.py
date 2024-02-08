@@ -127,37 +127,55 @@ def set_png_as_page_bg(png_file):
 
 
 def main():
+    
     st.set_page_config("Chat with Adactin Bot", page_icon=":books:")
+    st.title("Adactin's GenAI BOT")
     #image = Image.open('/home/ddutt/Pictures/Suzieq-logo-2.jpg')
     #st.image("./adactin_logo.jpg", use_column_width=False, width=90)
     #st.markdown(page_bg_img, unsafe_allow_html=True)
-    set_png_as_page_bg('./AIImagesBG.png')
+    set_png_as_page_bg('./images/AIImagesBG.png')
     
-    title_container = st.container(height=500)
+    #st.sidebar.markdown("## Controls")
+    
+    #login_container = st.container(height=200)
+    expander_Login = st.expander("Login")
+    #expander_Login.write("Please login.")
+    expander_Login.text_input("User Id")
+    expander_Login.text_input("Password")   
+    expander_Login.button("Login")
+    
+    expander_Register = st.expander("Register")
+    expander_Register.text_input("Enter User Id")
+    expander_Register.text_input("Enter Email Id") 
+    expander_Register.text_input("Enter Password")   
+    expander_Register.text_input("Confitm Password")
+    #expander_Register.write("Please register.")
+    expander_Register.button("Register")
+    
+    app_container = st.container(height=500)
     #col1, col2 = st.columns((4,1))
-    col1, col2 = title_container.columns((4,1))
-    with title_container:
+    col1, col2 = app_container.columns((4,1))
+    with app_container:
             with col1:
                  st.markdown('<h1 style="color: #067AC2;max-width: 1000px;">Chat with your Documents</h1>',
                             unsafe_allow_html=True)
             with col2:
-                st.image("./adactin_logo.jpg", width=120)
+                st.image("./images/adactin_logo.jpg", width=120)
     #st.title("Chat with your Documents")
-    files = title_container.file_uploader("Upload PDF or DOC/DOCX Files", accept_multiple_files=True)
-    if title_container.button("Submit & Process"):
+    files = app_container.file_uploader("Upload PDF or DOC/DOCX Files", accept_multiple_files=True)
+    if app_container.button("Submit & Process"):
         with st.spinner("Processing..."):
             raw_text = get_text_from_files(files)
             if not raw_text:  # Check for any errors during file reading
-                title_container.error("Failed to read any files. Check for errors and try again.")
+                app_container.error("Failed to read any files. Check for errors and try again.")
             else:
                 text_chunks = get_text_chunks(raw_text)
                 get_vector_store(text_chunks)
-                title_container.success("Done")
+                app_container.success("Done")
 
-    user_question = title_container.text_input("Ask a Question from the Files")
+    user_question = app_container.text_input("Ask a Question from the Files")
     
     
-
     if user_question:
         user_input(user_question)
 
