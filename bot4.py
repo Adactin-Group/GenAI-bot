@@ -158,7 +158,7 @@ def page_setup():
         margin: 0 auto; /* Center the container horizontally */
     }
     [data-testid="stVerticalBlockBorderWrapper"] {
-        width: 70%; /* Set the width to 100% */
+        width: 100%; /* Set the width to 100% */
         max-width: 128rem; /* Set the max width to 128rem */
         margin: 0 auto; /* Center the container horizontally */
     }
