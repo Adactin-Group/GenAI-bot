@@ -82,14 +82,15 @@ def user_input(user_question):
     #     st.warning("Please upload files and click 'Process' before asking a question.")
     #     return
 
-    embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001", google_api_key=os.environ.get("GOOGLE_API_KEY"))
-    new_db = FAISS.load_local("faiss_index", embeddings)
-    docs = new_db.similarity_search(user_question)
+    with st.spinner(text="Analysing the files.."):
+        embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001", google_api_key=os.environ.get("GOOGLE_API_KEY"))
+        new_db = FAISS.load_local("faiss_index", embeddings)
+        docs = new_db.similarity_search(user_question)
 
-    chain = get_conversational_chain()
-    response = chain.invoke(
-        {"input_documents": docs, "question": user_question},
-        return_only_outputs=True
+        chain = get_conversational_chain()
+        response = chain.invoke(
+            {"input_documents": docs, "question": user_question},
+            return_only_outputs=True
     )
 
     # st.write("Reference:")
@@ -125,18 +126,7 @@ def set_png_as_page_bg(png_file):
     st.markdown(page_bg_img, unsafe_allow_html=True)
     return
 
-
-
-def main():
-    st.set_page_config("Adactin Bot", page_icon=":🤖:")
-    set_png_as_page_bg('./AIImagesBG.png')
-    # st.title("Chat with Adactin Bot")
-
-    # st.image("./adactin_logo.jpg", use_column_width=False, width=150)
-    # st.title("Chat with your Documents")
-
-    st.sidebar.toggle(label="Dark Theme", key="Key1",)
-    
+def page_setup():
     st.markdown(
     """
     <style>
@@ -176,17 +166,16 @@ def main():
     [data-testid="stHeader"] {
                 background-image: url(https://www.onlinedigitalcompany.com/adactin/wp-content/uploads/2023/04/adactin-Logo-1-removebg-preview.png);
                 background-repeat: no-repeat;
-                background-position: 19%;
-                height: 10%;
-                background-size: 4%;
+                background-position: 1%;
+                height: 11%;
+                background-size: 5%;
             }
 
     </style>
     """,
     unsafe_allow_html=True
 )
-    # .st-emotion-cache-g4zimm
-    
+        
     custom_html = """
     <div class="banner">
         
@@ -212,6 +201,7 @@ def main():
             text-align: center;
             font-family: Arial, sans-serif;
             margin-right: 40%;
+            height: 55px;
         }
 
         @keyframes pulse {
@@ -228,46 +218,20 @@ def main():
 
         .pulse-text {
             animation: pulse 2s ease-in-out infinite;
+            color: blue;
         }
         }
     </style>
     """
     # Display the custom HTML
     st.components.v1.html(custom_html)
+    return
 
-    with st.container(border=True):
-        files = st.file_uploader("Upload PDF or DOC/DOCX Files", accept_multiple_files=True)
-        if st.button("Submit & Process"):
-            with st.spinner("Processing..."):
-                raw_text = get_text_from_files(files)
-                if not raw_text:  # Check for any errors during file reading
-                    st.error("Failed to read any files. Check for errors and try again.")
-                else:
-                    text_chunks = get_text_chunks(raw_text)
-                    get_vector_store(text_chunks)
-                    st.success("Done")
 
-    with st.container(border=True):
-        user_question = st.text_input("",
-            value="", 
-            key="user_input", 
-            placeholder="Enter Search Text",
-        )
-        if user_question:
-            user_input(user_question)
-        # user_question = st.text_input("Ask a Question from the Files")
-
-        # if user_question:
-        #     user_input(user_question)
-
-    # st.markdown("---")
-    with st.container(border=False,height=145):
-            st.write("")
-
-   #region
+def applyFooter():
     footer="""
         <div class="footer">
-        <p>Footer</p>
+        <p>Copyright © 2024 Adactin Group Pty Ltd . All rights reserved. Privacy Policy</p>
         </div>
 
         <style>
@@ -296,7 +260,38 @@ def main():
 
         """
     st.markdown(footer,unsafe_allow_html=True)
-   #end region
+    return
+
+def main():
+    st.set_page_config("Adactin Bot", page_icon=":🤖:")
+    set_png_as_page_bg('./AIImagesBG.png')
+    page_setup()
+        
+
+    with st.container(border=True):
+        files = st.file_uploader("Upload PDF or DOC/DOCX Files", accept_multiple_files=True)
+        if st.button("Read files"):
+            with st.spinner("Processing..."):
+                raw_text = get_text_from_files(files)
+                if not raw_text:  # Check for any errors during file reading
+                    st.error("Failed to read any files. Check for errors and try again.")
+                else:
+                    text_chunks = get_text_chunks(raw_text)
+                    get_vector_store(text_chunks)
+                    st.success("Done")
+
+    with st.container(border=True):
+        user_question = st.text_input("",
+            value="", 
+            key="user_input", 
+            placeholder="Ask a question to the Bot",
+        )
+        if user_question:
+            user_input(user_question)
+        
+    #region Footer
+    applyFooter()
+    #end region
             
             
 if __name__ == "__main__":
