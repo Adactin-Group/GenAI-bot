@@ -81,16 +81,17 @@ def get_conversational_chain():
 
 
 def user_input(user_question):
-    embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001", google_api_key=os.environ.get("GOOGLE_API_KEY"))
-    new_db = FAISS.load_local("faiss_index", embeddings)
-    docs = new_db.similarity_search(user_question)
-    chain = get_conversational_chain()
-    response = chain.invoke(
-        {"input_documents": docs, "question": user_question},
-        return_only_outputs=True
-    )
-    st.write("\nReply:")
-    st.write(response["output_text"])
+    with st.spinner(text="Analysing the files.."):
+        embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001", google_api_key=os.environ.get("GOOGLE_API_KEY"))
+        new_db = FAISS.load_local("faiss_index", embeddings)
+        docs = new_db.similarity_search(user_question)
+        chain = get_conversational_chain()
+        response = chain.invoke(
+            {"input_documents": docs, "question": user_question},
+            return_only_outputs=True
+        )
+        st.write("\nReply:")
+        st.write(response["output_text"])
 
 
 # @st.cache(allow_output_mutation=True)
@@ -120,40 +121,220 @@ def set_png_as_page_bg(png_file):
     st.markdown(page_bg_img, unsafe_allow_html=True)
     return
 
+def set_headerImage(headerFile):
+    bin_str = get_base64_of_bin_file(headerFile)
+    page_bg_img = f"""
+    <style>
+    [data-testid="stHeader"] {{
+    background-image: url("data:image/png;base64,%s");
+    
+    }}
+    </style>  
+    """ % bin_str
+    
+    st.markdown(page_bg_img, unsafe_allow_html=True)
+    return
+    
+def page_setup():
+    st.markdown(
+    """
+    <style>
+    .reportview-container {
+        width: 100%;
+        padding-right: 0;
+        padding-left: 0;
+        }
+    .main {
+        max-width: 100%;
+        }
+    [data-testid="stAppViewBlockContainer"] {
+        width: 100%; /* Set the width to 100% */
+        max-width: 128rem; /* Set the max width to 128rem */
+        margin: 0 auto; /* Center the container horizontally */
+    }
+    [data-testid="stVerticalBlockBorderWrapper"] {
+        width: 80%; /* Set the width to 100% */
+        max-width: 128rem; /* Set the max width to 128rem */
+        margin: 0 auto; /* Center the container horizontally */
+    }
+    [data-testid="stExpander"] {
+        width: 80%; /* Set the width to 100% */
+        max-width: 128rem; /* Set the max width to 128rem */
+        margin: 0 auto; /* Center the container horizontally */
+    }
+    [data-testid="stFileUploader"] {
+        width: 100%; /* Set the width to 100% */
+        margin-left: 0%; /* Set the max width to 128rem */
+    }
 
+[data-testid="textInputRootElement"] {
+        width: 100%; /* Set the width to 100% */
+        margin-left: 0%; /* Set the max width to 128rem */
+    }
+
+    [data-testid="baseButton-secondary"] {
+        margin-left: 37%; /* Set the max width to 128rem */
+    } 
+ [data-testid="stHeader"] {
+                
+                background-repeat: no-repeat;
+                background-position: 1%;
+                height: 11%;
+                background-size: 5%;
+    }
+ [data-testid="stIFrame"]{
+        color-scheme : unset !important;
+    }
+
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+        
+    custom_html = """
+    <div class="banner">
+        <h1 class="chat-title pulse-text">Chat with Adactin Bot</h1>
+    </div>
+    
+    <style>
+        .banner {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding-left: 15%;
+            color-scheme : unset;
+
+        }
+
+        .banner img {
+            width: 100px; /* Adjust the width of the image as needed */
+            margin-right: auto; /* Add some space between the image and the text */
+
+        }
+
+        .chat-title {
+            text-align: center;
+            font-family: Arial, sans-serif;
+            margin-right: 40%;
+            height: 25px;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .pulse-text {
+            animation: pulse 2s ease-in-out infinite;
+            color: blue;
+            }
+        
+
+
+        
+    </style>
+    """
+    # Display the custom HTML
+    st.components.v1.html(custom_html)
+    return
+
+
+def applyFooter():
+    footer="""
+        <div class="footer">
+        <p>Copyright © 2024 Adactin Group Pty Ltd . All rights reserved. Privacy Policy</p>
+        </div>
+
+        <style>
+        a:link , a:visited{
+        color: blue;
+        background-color: transparent;
+        text-decoration: underline;
+        }
+
+        a:hover,  a:active {
+        color: red;
+        background-color: transparent;
+        text-decoration: underline;
+        }
+
+        .footer {
+        position: fixed;
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        background-color: white;
+        color: black;
+        text-align: center;
+        }
+        </style>
+
+        """
+    st.markdown(footer,unsafe_allow_html=True)
+    return
+
+def login():
+    expander_Login = st.expander("Login")
+    #expander_Login.write("Please login.")
+    expander_Login.text_input("User Id")
+    expander_Login.text_input("Password")   
+    expander_Login.button("Login")
+
+def register():
+    expander_Register = st.expander("Register")
+    expander_Register.text_input("Enter User Id")
+    expander_Register.text_input("Enter Email Id") 
+    expander_Register.text_input("Enter Password")   
+    expander_Register.text_input("Confitm Password")
+    #expander_Register.write("Please register.")
+    expander_Register.button("Register")
+    
 def main():
     st.set_page_config("Chat with Adactin Bot", page_icon="🤖")
-    # image = Image.open('/home/ddutt/Pictures/Suzieq-logo-2.jpg')
-    # st.image("./adactin_logo.jpg", use_column_width=False, width=90)
-    # st.markdown(page_bg_img, unsafe_allow_html=True)
     set_png_as_page_bg('./images/AIImagesBG.png')
+    page_setup()
+    set_headerImage('./images/adactin_logo.jpg')
+    login()
+    register()
 
     title_container = st.container(height=500)
     # col1, col2 = st.columns((4,1))
     col1, col2 = title_container.columns((4, 1))
-    with title_container:
-        with col1:
-            st.markdown('<h1 style="color: #067AC2;max-width: 1000px;">Chat with your Documents</h1>',
-                        unsafe_allow_html=True)
-        with col2:
-            st.image("./images/adactin_logo.jpg", width=120)
-    # st.title("Chat with your Documents")
-    files = title_container.file_uploader("Upload PDF or DOC/DOCX Files", accept_multiple_files=True)
-    if title_container.button("Submit & Process"):
-        with st.spinner("Processing..."):
-            raw_text = get_text_from_files(files)
-            if not raw_text:  # Check for any errors during file reading
-                st.error("Failed to read any files. Check for errors and try again.")
-            else:
-                text_chunks = get_text_chunks(raw_text)
-                get_vector_store(text_chunks)
-                st.success("Done")
-    user_question = st.text_input("Ask a Question from the Files")
-    if user_question:
-        user_input(user_question)
+    st.sidebar.markdown("## Home")
+    
+    with st.container(border=True):
+        files = st.file_uploader("Upload PDF or DOC/DOCX Files", accept_multiple_files=True)
+        if st.button("Read files"):
+            with st.spinner("Processing..."):
+                raw_text = get_text_from_files(files)
+                if not raw_text:  # Check for any errors during file reading
+                    st.error("Failed to read any files. Check for errors and try again.")
+                else:
+                    text_chunks = get_text_chunks(raw_text)
+                    get_vector_store(text_chunks)
+                    st.success("Done")
+
+    with st.container(border=True):
+        user_question = st.text_input("",
+            value="", 
+            key="user_input", 
+            placeholder="Ask a question to the Bot",
+        )
+        if user_question:
+            user_input(user_question)
+        
+    #region Footer
+    applyFooter()
+    #end region
 
 
 if __name__ == "__main__":
     main()
-
-# reading all files working python file
