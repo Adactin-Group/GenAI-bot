@@ -1,0 +1,4 @@
+[server]
+maxUploadSize = 2000
+[theme]
+base="light"
