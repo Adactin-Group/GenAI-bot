@@ -162,6 +162,11 @@ def page_setup():
         max-width: 128rem; /* Set the max width to 128rem */
         margin: 0 auto; /* Center the container horizontally */
     }
+    [data-testid="stExpander"] {
+        width: 80%; /* Set the width to 100% */
+        max-width: 128rem; /* Set the max width to 128rem */
+        margin: 0 auto; /* Center the container horizontally */
+    }
     [data-testid="stFileUploader"] {
         width: 100%; /* Set the width to 100% */
         margin-left: 0%; /* Set the max width to 128rem */
