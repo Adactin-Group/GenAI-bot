@@ -158,7 +158,7 @@ def page_setup():
         margin: 0 auto; /* Center the container horizontally */
     }
     [data-testid="stVerticalBlockBorderWrapper"] {
-        width: 100%; /* Set the width to 100% */
+        width: 80%; /* Set the width to 100% */
         max-width: 128rem; /* Set the max width to 128rem */
         margin: 0 auto; /* Center the container horizontally */
     }
@@ -301,12 +301,13 @@ def register():
     expander_Register.button("Register")
     
 def main():
-    st.set_page_config("Adactin Bot", page_icon=":🤖:")
+    st.set_page_config("Adactin Bot", page_icon=":🤖:",initial_sidebar_state='collapsed')
     set_png_as_page_bg('./images/AIImagesBG.png')
     page_setup()
     set_headerImage('./images/adactin_logo.jpg')
     login()
     register()
+    st.sidebar.markdown("## Home")
     
     with st.container(border=True):
         files = st.file_uploader("Upload PDF or DOC/DOCX Files", accept_multiple_files=True)
