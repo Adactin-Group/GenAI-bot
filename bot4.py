@@ -220,7 +220,7 @@ def page_setup():
     </div>
     
     <div>
-        <h5 class="chat-subtitle">(Please login or register to get started.)</h5>
+        <h5 class="chat-subtitle">(Please login or register to get started...)</h5>
     </div>
     
     <style>
@@ -249,6 +249,14 @@ def page_setup():
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         } 
+        
+        .chat-subtitle {
+            text-align: center;
+            font-family: Arial, sans-serif;
+            margin-right: 15%;
+            height: 5px;
+            font-style: italic
+        }
     </style>
     """
     st.components.v1.html(custom_html)
@@ -388,6 +396,7 @@ def main():
             password = st.text_input('Enter Password',type="password")
             confirmpassword = st.text_input('Confirm Password',type="password")
             email = st.text_input('Enter Email')
+            st.button("Register User")
                             
     #region Footer
     apply_footer()
