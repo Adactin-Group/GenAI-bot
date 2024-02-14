@@ -99,9 +99,8 @@ def user_input(user_question):
     # st.write("Reference:")
     # for ref, content in doc_references.items():
     #     st.write(f"- {ref}: {content}")
-
-    st.write("\nReply:")
-    st.write(response["output_text"])
+        # st.text("\nReply:")
+        st.text_area("", value=response["output_text"],disabled=True,key="response",height=300)
     
 #@st.cache(allow_output_mutation=True)
 def get_base64_of_bin_file(bin_file):
@@ -143,10 +142,13 @@ def set_headerImage(headerFile):
     st.markdown(page_bg_img, unsafe_allow_html=True)
     return
 
+
+
 def page_setup():
     st.markdown(
     """
     <style>
+    
     .reportview-container {
         width: 100%;
         padding-right: 0;
@@ -154,6 +156,7 @@ def page_setup():
         }
     .main {
         max-width: 100%;
+        background: linear-gradient(to bottom , #FFFFFF, #f0f2f6); 
         }
     [data-testid="stAppViewBlockContainer"] {
         width: 100%; /* Set the width to 100% */
@@ -161,12 +164,12 @@ def page_setup():
         margin: 0 auto; /* Center the container horizontally */
     }
     [data-testid="stVerticalBlockBorderWrapper"] {
-        width: 80%; /* Set the width to 100% */
+        width: 70%; /* Set the width to 100% */
         max-width: 128rem; /* Set the max width to 128rem */
         margin: 0 auto; /* Center the container horizontally */
     }
     [data-testid="stExpander"] {
-        width: 80%; /* Set the width to 100% */
+        width: 50%; /* Set the width to 100% */
         max-width: 128rem; /* Set the max width to 128rem */
         margin: 0 auto; /* Center the container horizontally */
     }
@@ -181,21 +184,30 @@ def page_setup():
     }
 
     [data-testid="baseButton-secondary"] {
-        margin-left: 37%; /* Set the max width to 128rem */
+        margin-left: 30%; 
     } 
 
   
     [data-testid="stHeader"] {
                 
-                background-repeat: no-repeat;
-                background-position: 1%;
-                height: 11%;
-                background-size: 5%;
+        background-repeat: no-repeat;
+        background-position: 1%;
+        height: 11%;
+        background-size: 5%;
+    }
+
+    [data-testid="stButton"] {
+        display: inline-block;
+        width:15%;
+         margin-left: 15%;
     }
 
     [data-testid="stIFrame"]{
         color-scheme : unset !important;
+        height:5rem;
     }
+
+
 
     </style>
     """,
@@ -204,7 +216,7 @@ def page_setup():
         
     custom_html = """
     <div class="banner">
-        <h1 class="chat-title pulse-text">Chat with Adactin Bot</h1>
+        <h1 class="chat-title">How may I assist you today</h1>
     </div>
     
     <div>
@@ -213,11 +225,11 @@ def page_setup():
     
     <style>
         .banner {
-            display: flex;
+            display: block;
             align-items: center;
             justify-content: center;
             width: 100%;
-            padding-left: 15%;
+            padding-left: 0%;
             color-scheme : unset;
 
         }
@@ -231,40 +243,14 @@ def page_setup():
         .chat-title {
             text-align: center;
             font-family: Arial, sans-serif;
-            margin-right: 40%;
-            height: 25px;
-        }
-        
-        .chat-subtitle {
-            text-align: center;
-            font-family: Arial, sans-serif;
-            margin-right: 15%;
-            height: 5px;
-        }
-
-        @keyframes pulse {
-            0% {
-                transform: scale(1);
-            }
-            50% {
-                transform: scale(1.05);
-            }
-            100% {
-                transform: scale(1);
-            }
-        }
-
-        .pulse-text {
-            animation: pulse 2s ease-in-out infinite;
-            color: blue;
-            }
-        
-
-
-        
+            margin-right: 38%;
+            
+            background: linear-gradient(to right, #6AB1FF, #FFD8C0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        } 
     </style>
     """
-    # Display the custom HTML
     st.components.v1.html(custom_html)
     return
 
@@ -302,6 +288,7 @@ def apply_footer():
         """
     st.markdown(footer,unsafe_allow_html=True)
     return
+
 
 def set_conn_login():
     #default login session
@@ -359,16 +346,18 @@ def main():
     st.set_page_config("Adactin Bot", page_icon=":🤖:")
     #set_png_as_page_bg('./images/AIImagesBG.png')
     page_setup()
-    set_headerImage('./images/adactin_logo.jpg')
+    set_headerImage('./images/adactin_logo.png')
+    is_FileReadingEnabled = False
     set_conn_login()
-       
-    # Check login state 
+    st.sidebar.markdown("## Home")
+    
+     # Check login state 
     if session_state.login == True:
         #st.sidebar.write('Hello {}!'.format(session_state.username))
         st.sidebar.sidebar_state = 'collapsed'
         with st.container(border=True):
             files = st.file_uploader("Upload PDF or DOC/DOCX Files", accept_multiple_files=True)
-            if st.button("Read files"):
+            if is_FileReadingEnabled:
                 with st.spinner("Processing..."):
                     raw_text = get_text_from_files(files)
                     if not raw_text:  # Check for any errors during file reading
@@ -382,10 +371,13 @@ def main():
             user_question = st.text_input("",
                 value="", 
                 key="user_input", 
-                placeholder="Ask a question to the Bot",
+                placeholder="Chat with Adactin Bot",
             )
             if user_question:
-                user_input(user_question)
+                if files:
+                    is_FileReadingEnabled = True
+                    user_input(user_question)
+                    is_FileReadingEnabled = False
     else:
         st.write('')
         # Login UI
@@ -396,7 +388,7 @@ def main():
             password = st.text_input('Enter Password',type="password")
             confirmpassword = st.text_input('Confirm Password',type="password")
             email = st.text_input('Enter Email')
-                
+                            
     #region Footer
     apply_footer()
     #end region
