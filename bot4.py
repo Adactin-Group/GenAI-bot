@@ -1,6 +1,8 @@
 import streamlit as st
 import streamlit_toggle as tog
 from PyPDF2 import PdfReader
+import pymysql
+from streamlit import session_state
 import base64
 import docx
 from langchain.text_splitter import RecursiveCharacterTextSplitter
@@ -19,6 +21,7 @@ logging.basicConfig(level=logging.INFO)
 load_dotenv()
 os.getenv("GOOGLE_API_KEY")
 genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
+
 
 
 def get_text_from_files(files):
@@ -204,6 +207,10 @@ def page_setup():
         <h1 class="chat-title pulse-text">Chat with Adactin Bot</h1>
     </div>
     
+    <div>
+        <h5 class="chat-subtitle">(Please login or register to get started.)</h5>
+    </div>
+    
     <style>
         .banner {
             display: flex;
@@ -226,6 +233,13 @@ def page_setup():
             font-family: Arial, sans-serif;
             margin-right: 40%;
             height: 25px;
+        }
+        
+        .chat-subtitle {
+            text-align: center;
+            font-family: Arial, sans-serif;
+            margin-right: 15%;
+            height: 5px;
         }
 
         @keyframes pulse {
@@ -255,7 +269,7 @@ def page_setup():
     return
 
 
-def applyFooter():
+def apply_footer():
     footer="""
         <div class="footer">
         <p>Copyright © 2024 Adactin Group Pty Ltd . All rights reserved. Privacy Policy</p>
@@ -289,54 +303,102 @@ def applyFooter():
     st.markdown(footer,unsafe_allow_html=True)
     return
 
-def login():
-    expander_Login = st.expander("Login")
-    #expander_Login.write("Please login.")
-    expander_Login.text_input("User Id")
-    expander_Login.text_input("Password")   
-    expander_Login.button("Login")
-
-def register():
-    expander_Register = st.expander("Register")
-    expander_Register.text_input("Enter User Id")
-    expander_Register.text_input("Enter Email Id") 
-    expander_Register.text_input("Enter Password")   
-    expander_Register.text_input("Confitm Password")
-    #expander_Register.write("Please register.")
-    expander_Register.button("Register")
+def set_conn_login():
+    #default login session
+    if "login" not in session_state:
+        session_state.login = False
+        session_state.username = ''
     
+     #MySQL connection    
+    conn = pymysql.connect(host='localhost', user='root', password='sa123', db='botlogins')
+    
+    st.sidebar.markdown("## Login")
+    with st.sidebar:
+        username = st.text_input('Username')
+        password = st.text_input('Password',type="password")
+    
+    col1, col2, col3 = st.sidebar.columns([1,1,1])
+
+    with col1:
+        loginbutton = st.sidebar.button('Login')
+
+    with col2:
+        registerbutton = st.sidebar.button('Register')
+
+    with col3:
+        cancelbutton = st.sidebar.button('Cancel')
+    
+    if loginbutton:
+        #Check logged in user with Database
+        cursor = conn.cursor() 
+        query = 'SELECT * FROM users WHERE username=%s AND password=%s'
+        values = (username, password)
+        cursor.execute(query, values)
+        record = cursor.fetchone()
+        #record = True
+        if record:
+            session_state.login = True
+            session_state.username = username
+        else:
+            st.warning('Incorrect username or password')
+            
+    if registerbutton:
+       session_state.username = 0
+       
+    if cancelbutton:
+       session_state.username = ''
+       session_state.login = False
+            
+    # Close DB connection 
+    conn.close()
+    
+    return
+
 def main():
-    st.set_page_config("Adactin Bot", page_icon=":🤖:",initial_sidebar_state='collapsed')
-    set_png_as_page_bg('./images/AIImagesBG.png')
+    #st.set_page_config("Adactin Bot", page_icon=":🤖:",initial_sidebar_state='expanded')
+    st.set_page_config("Adactin Bot", page_icon=":🤖:")
+    #set_png_as_page_bg('./images/AIImagesBG.png')
     page_setup()
     set_headerImage('./images/adactin_logo.jpg')
-    login()
-    register()
-    st.sidebar.markdown("## Home")
-    
-    with st.container(border=True):
-        files = st.file_uploader("Upload PDF or DOC/DOCX Files", accept_multiple_files=True)
-        if st.button("Read files"):
-            with st.spinner("Processing..."):
-                raw_text = get_text_from_files(files)
-                if not raw_text:  # Check for any errors during file reading
-                    st.error("Failed to read any files. Check for errors and try again.")
-                else:
-                    text_chunks = get_text_chunks(raw_text)
-                    get_vector_store(text_chunks)
-                    st.success("Done")
+    set_conn_login()
+       
+    # Check login state 
+    if session_state.login == True:
+        #st.sidebar.write('Hello {}!'.format(session_state.username))
+        st.sidebar.sidebar_state = 'collapsed'
+        with st.container(border=True):
+            files = st.file_uploader("Upload PDF or DOC/DOCX Files", accept_multiple_files=True)
+            if st.button("Read files"):
+                with st.spinner("Processing..."):
+                    raw_text = get_text_from_files(files)
+                    if not raw_text:  # Check for any errors during file reading
+                        st.error("Failed to read any files. Check for errors and try again.")
+                    else:
+                        text_chunks = get_text_chunks(raw_text)
+                        get_vector_store(text_chunks)
+                        st.success("Done")
 
-    with st.container(border=True):
-        user_question = st.text_input("",
-            value="", 
-            key="user_input", 
-            placeholder="Ask a question to the Bot",
-        )
-        if user_question:
-            user_input(user_question)
-        
+        with st.container(border=True):
+            user_question = st.text_input("",
+                value="", 
+                key="user_input", 
+                placeholder="Ask a question to the Bot",
+            )
+            if user_question:
+                user_input(user_question)
+    else:
+        st.write('')
+        # Login UI
+    
+    if session_state.username == 0:            
+        with st.container(border=True):
+            username = st.text_input('Enter Username')
+            password = st.text_input('Enter Password',type="password")
+            confirmpassword = st.text_input('Confirm Password',type="password")
+            email = st.text_input('Enter Email')
+                
     #region Footer
-    applyFooter()
+    apply_footer()
     #end region
             
             
