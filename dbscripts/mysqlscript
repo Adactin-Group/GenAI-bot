@@ -1,0 +1,6 @@
+CREATE DATABASE botlogins \g
+
+USE botlogins
+CREATE TABLE users (id INT AUTO_INCREMENT PRIMARY KEY,username VARCHAR(255),password VARCHAR(255),email VARCHAR(255),active bit) \g
+
+INSERT INTO users(username,password) values('vish','vish123','vishal.bhanage@adactin.com',1)

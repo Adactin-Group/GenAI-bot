@@ -1,0 +1,47 @@
+a:link , a:visited{
+    color: blue;
+    background-color: transparent;
+    text-decoration: underline;
+    }
+
+    a:hover,  a:active {
+    color: red;
+    background-color: transparent;
+    text-decoration: underline;
+    }
+
+    .footer {
+    position: fixed;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    background-color: white;
+    color: black;
+    text-align: center;
+    }
+
+    .banner {
+        display: block;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding-left: 0%;
+        color-scheme : unset;
+
+    }
+
+    .banner img {
+        width: 100px; /* Adjust the width of the image as needed */
+        margin-right: auto; /* Add some space between the image and the text */
+
+    }
+
+    .chat-title {
+        text-align: center;
+        font-family: Arial, sans-serif;
+        margin-right: 38%;
+        
+        background: linear-gradient(to right, #6AB1FF, #FFD8C0);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
