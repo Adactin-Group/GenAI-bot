@@ -69,8 +69,8 @@ def get_vector_store(text_chunks):
 
 def get_conversational_chain():
     prompt_template = """
-    Answer the question as detailed as possible from the provided context, make sure to provide all the details. If the answer is not in the provided context, just say, 
-    "the answer is not available in the document, Try Again." Don't provide the wrong answer. give all the answers and the references\n\n
+    Answer the question as detailed as possible from the provided context, make sure to provide all the details. If the answer is not in the provided context, answer based on your understanding
+    give all the answers and the references\n\n
     Context:\n {context}?\n
     Question: \n{question}\n
     Answer:
@@ -94,7 +94,7 @@ def user_input(user_question):
             return_only_outputs=True
         )
         st.text("\nReply:")
-        st.text_area(response["output_text"],disabled=True,key="response",height=300)
+        st.text_area(response["output_text"], disabled=True, key="response", height=300)
 
 
 # @st.cache(allow_output_mutation=True)
@@ -207,7 +207,7 @@ def page_setup():
     <div class="banner">
         <h1 class="chat-title pulse-text">How may I assist you today</h1>
     </div>
-    
+
     <div>
         <h5 class="chat-subtitle">(Please login or register to get started...)</h5>
 
@@ -232,9 +232,9 @@ def page_setup():
             text-align: center;
             font-family: Arial, sans-serif;
             margin-right: 38%;
-            
+
         }
-        
+
         .chat-subtitle {
             text-align: center;
             font-family: Arial, sans-serif;
@@ -284,6 +284,7 @@ def apply_footer():
         """
     st.markdown(footer, unsafe_allow_html=True)
     return
+
 
 def set_conn_login():
     # default login session
@@ -353,6 +354,7 @@ def set_conn_login():
 
     return
 
+
 def main():
     # st.set_page_config("Adactin Bot", page_icon=":🤖:",initial_sidebar_state='expanded')
     # set_png_as_page_bg('./images/AIImagesBG.png')
@@ -362,7 +364,7 @@ def main():
     st.set_page_config("Adactin Bot", page_icon=":🤖:", initial_sidebar_state=st.session_state.sidebar_state)
 
     page_setup()
-    set_headerImage('./images/adactin_logo.png')
+    set_headerImage('adactin_logo.png')
     is_FileReadingEnabled = False
     set_conn_login()
 
