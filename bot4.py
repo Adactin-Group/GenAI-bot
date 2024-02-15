@@ -421,8 +421,10 @@ def main():
             if registeruser:
                 st.success("User registered successfully. Please login and get started...")
                 st.session_state.sidebar_state = 'expanded'
-                registerContainer.empty()
-                st.experimental_rerun()
+                st.session_state.username= 1
+                st.rerun()
+                #registerContainer.empty()
+                #st.experimental_rerun()
                 
                                            
     #region Footer
