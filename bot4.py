@@ -307,16 +307,28 @@ def set_conn_login():
     #MySQL connection  - TBC = to be commented if mysql not installed
     #conn = pymysql.connect(host='localhost', user='root', password='sa123', db='botlogins')
     
+    st.sidebar.markdown("""
+            <style>
+                div[data-testid="column"] {
+                    width: fit-content !important;
+                    flex: unset;
+                }
+                div[data-testid="column"] * {
+                    width: fit-content !important;
+                }
+            </style>
+            """, unsafe_allow_html=True)
+     
     st.sidebar.markdown("## Login")
     with st.sidebar:
         username = st.text_input('Username')
-        password = st.text_input('Password',type="password")
+        password = st.text_input('Password',type="password")  
     
     col1, col2, col3 = st.sidebar.columns([1,1,1])
 
     with col1:
         loginbutton = st.sidebar.button('Login')
-
+        
     with col2:
         registerbutton = st.sidebar.button('Register')
 
@@ -335,11 +347,15 @@ def set_conn_login():
         if record:
             session_state.login = True
             session_state.username = username
+            st.session_state.sidebar_state = 'collapsed'
+            st.experimental_rerun()
         else:
             st.warning('Incorrect username or password')
             
     if registerbutton:
        session_state.username = 0
+       st.session_state.sidebar_state = 'collapsed'
+       st.experimental_rerun()
        
     if cancelbutton:
        session_state.username = ''
@@ -353,7 +369,11 @@ def set_conn_login():
 def main():
     #st.set_page_config("Adactin Bot", page_icon=":🤖:",initial_sidebar_state='expanded')
     #set_png_as_page_bg('./images/AIImagesBG.png')
-    st.set_page_config("Adactin Bot", page_icon=":🤖:")
+    if 'sidebar_state' not in st.session_state:
+        st.session_state.sidebar_state = 'expanded'
+        
+    st.set_page_config("Adactin Bot", page_icon=":🤖:",initial_sidebar_state=st.session_state.sidebar_state)
+    
     page_setup()
     set_headerImage('./images/adactin_logo.png')
     is_FileReadingEnabled = False
@@ -362,7 +382,7 @@ def main():
     # Check login state 
     if session_state.login == True:
         #st.sidebar.write('Hello {}!'.format(session_state.username))
-        st.sidebar.sidebar_state = 'collapsed'
+        #st.sidebar.sidebar_state = 'collapsed'
         with st.container(border=True):
             files = st.file_uploader("Upload PDF or DOC/DOCX Files", accept_multiple_files=True)
             if is_FileReadingEnabled:
@@ -390,14 +410,21 @@ def main():
         st.write('')
         # Login UI
     
-    if session_state.username == 0:            
-        with st.container(border=True):
+    if session_state.username == 0:
+        registerContainer = st.container(border=True)            
+        with registerContainer:
             username = st.text_input('Enter Username')
             password = st.text_input('Enter Password',type="password")
             confirmpassword = st.text_input('Confirm Password',type="password")
             email = st.text_input('Enter Email')
-            st.button("Register User")
-                            
+            registeruser = st.button("Register User")
+            if registeruser:
+                st.success("User registered successfully. Please login and get started...")
+                st.session_state.sidebar_state = 'expanded'
+                registerContainer.empty()
+                st.experimental_rerun()
+                
+                                           
     #region Footer
     apply_footer()
     #end region
