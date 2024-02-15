@@ -1,21 +1,30 @@
+from dotenv import load_dotenv
 import streamlit as st
-from streamlit import session_state
+import os
+import google.generativeai as genai
+import shutil
 from PyPDF2 import PdfReader
-import os, docx, base64
+import docx
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
-import google.generativeai as genai
 from langchain_community.vectorstores import FAISS
+from langchain.docstore.document import Document
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain.chains.question_answering import load_qa_chain
 from langchain.prompts import PromptTemplate
-from dotenv import load_dotenv
-from langchain.docstore.document import Document
 import pandas as pd
 
-load_dotenv()
-os.getenv("GOOGLE_API_KEY")
+load_dotenv()  ## loading all the environment variables
 genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
+
+# function to load Gemini Pro model and get responses
+model = genai.GenerativeModel("gemini-pro")
+chat = model.start_chat(history=[])
+
+
+def get_gemini_response(question):
+    response = chat.send_message(question, stream=True)
+    return response
 
 
 def get_text_from_files(files):
@@ -64,22 +73,28 @@ def get_vector_store(text_chunks):
     documents = [Document(page_content=chunk) for chunk in text_chunks]  # Assign page_content
     vector_store = FAISS.from_documents(documents, embedding=embeddings)
     vector_store.save_local("faiss_index")
-    # return vector_store
+
 
 def save_vector_store_local():
     if os.path.exists("faiss_index"):
+        if not os.path.exists("release"):
+            os.makedirs("release")  # Create the 'release' directory if it doesn't exist
         shutil.make_archive("faiss_index", 'zip', "faiss_index")
         shutil.move("faiss_index.zip", "release/faiss_index.zip")
     else:
         print("faiss_index directory not found.")
 
+
+
 def get_conversational_chain():
     prompt_template = """
-    Answer the question as detailed as possible from the provided context, make sure to provide all the details. If the answer is not in the provided context, answer based on your understanding
-    give all the answers and the references\n\n
-    Context:\n {context}?\n
-    Question: \n{question}\n
-    Answer:
+    Answer the following question based on the provided context. Prioritize using the information provided in the context before using your general understanding. Avoid adding information that is not mentioned in the context or contradicts it. If the answer cannot be found in the context, provide an answer based on your understanding and clearly indicate that it is not directly supported by the context. You can also include a confidence score (0-100) to indicate how certain you are about your answer.
+
+    Context:\n {context}
+
+    Question: \n {question}
+
+    Answer: [answer] (Confidence score: [0-100])
     """
     model = ChatGoogleGenerativeAI(model="gemini-pro", temperature=0.7)
 
@@ -88,344 +103,74 @@ def get_conversational_chain():
     return chain
 
 
-def user_input(user_question):
-    with st.spinner(text="Analysing the files.."):
-        embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001",
-                                                  google_api_key=os.environ.get("GOOGLE_API_KEY"))
-        new_db = FAISS.load_local("faiss_index", embeddings)
-        docs = new_db.similarity_search(user_question)
-        chain = get_conversational_chain()
-        response = chain.invoke(
-            {"input_documents": docs, "question": user_question},
-            return_only_outputs=True
-        )
-        st.text("\nReply:")
-        st.text_area(response["output_text"], disabled=True, key="response", height=300)
-
-
-# @st.cache(allow_output_mutation=True)
-def get_base64_of_bin_file(bin_file):
-    with open(bin_file, 'rb') as f:
-        data = f.read()
-    return base64.b64encode(data).decode()
-
-
-def set_png_as_page_bg(png_file):
-    bin_str = get_base64_of_bin_file(png_file)
-    page_bg_img = f"""
-    <style>
-    [data-testid="stAppViewContainer"] > .main {{
-    background-image: url("data:image/png;base64,%s");
-    background-size: cover;
-    background-position: center center;
-    background-repeat: no-repeat;
-    background-attachment: local;
-    }}
-    [data-testid="stHeader"] {{
-    background: rgba(0,0,0,0);
-    }}
-    </style>  
-    """ % bin_str
-
-    st.markdown(page_bg_img, unsafe_allow_html=True)
-    return
-
-
-def set_headerImage(headerFile):
-    bin_str = get_base64_of_bin_file(headerFile)
-    page_bg_img = f"""
-    <style>
-    [data-testid="stHeader"] {{
-    background-image: url("data:image/png;base64,%s");
-
-    }}
-    </style>  
-    """ % bin_str
-
-    st.markdown(page_bg_img, unsafe_allow_html=True)
-    return
-
-
-def page_setup():
-    st.markdown(
-        """
-        <style>
-        .reportview-container {
-            width: 100%;
-            padding-right: 0;
-            padding-left: 0;
-            }
-        .main {
-            max-width: 100%;
-            background: linear-gradient(to bottom , #FFFFFF, #f0f2f6);
-            }
-        [data-testid="stAppViewBlockContainer"] {
-            width: 100%; /* Set the width to 100% */
-            max-width: 128rem; /* Set the max width to 128rem */
-            margin: 0 auto; /* Center the container horizontally */
-        }
-        [data-testid="stVerticalBlockBorderWrapper"] {
-            width: 80%; /* Set the width to 100% */
-            max-width: 128rem; /* Set the max width to 128rem */
-            margin: 0 auto; /* Center the container horizontally */
-        }
-        [data-testid="stExpander"] {
-            width: 80%; /* Set the width to 100% */
-            max-width: 128rem; /* Set the max width to 128rem */
-            margin: 0 auto; /* Center the container horizontally */
-        }
-        [data-testid="stFileUploader"] {
-            width: 100%; /* Set the width to 100% */
-            margin-left: 0%; /* Set the max width to 128rem */
-        }
-
-    [data-testid="textInputRootElement"] {
-            width: 100%; /* Set the width to 100% */
-            margin-left: 0%; /* Set the max width to 128rem */
-        }
-
-        [data-testid="baseButton-secondary"] {
-            margin-left: 30%; /* Set the max width to 128rem */
-        } 
-     [data-testid="stHeader"] {
-
-                    background-repeat: no-repeat;
-                    background-position: 1%;
-                    height: 11%;
-                    background-size: 5%;
-        }
-        [data-testid="stButton"] {
-            display: inline-block;
-            width:15%;
-             margin-left: 15%;
-        }
-     [data-testid="stIFrame"]{
-            color-scheme : unset !important;
-            height:5rem;
-        }
-
-        </style>
-        """,
-        unsafe_allow_html=True
-    )
-
-    custom_html = """
-    <div class="banner">
-        <h1 class="chat-title pulse-text">How may I assist you today</h1>
-    </div>
-
-    <div>
-        <h5 class="chat-subtitle">(Please login or register to get started...)</h5>
-
-    <style>
-        .banner {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 100%;
-            padding-left: 0%;
-            color-scheme : unset;
-
-        }
-
-        .banner img {
-            width: 100px; /* Adjust the width of the image as needed */
-            margin-right: auto; /* Add some space between the image and the text */
-
-        }
-
-        .chat-title {
-            text-align: center;
-            font-family: Arial, sans-serif;
-            margin-right: 38%;
-
-        }
-
-        .chat-subtitle {
-            text-align: center;
-            font-family: Arial, sans-serif;
-            margin-right: 15%;
-            height: 5px;
-            font-style: italic
-        }
-
-
-    </style>
-    """
-    # Display the custom HTML
-    st.components.v1.html(custom_html)
-    return
-
-
-def apply_footer():
-    footer = """
-        <div class="footer">
-        <p>Copyright © 2024 Adactin Group Pty Ltd . All rights reserved. Privacy Policy</p>
-        </div>
-
-        <style>
-        a:link , a:visited{
-        color: blue;
-        background-color: transparent;
-        text-decoration: underline;
-        }
-
-        a:hover,  a:active {
-        color: red;
-        background-color: transparent;
-        text-decoration: underline;
-        }
-
-        .footer {
-        position: fixed;
-        left: 0;
-        bottom: 0;
-        width: 100%;
-        background-color: white;
-        color: black;
-        text-align: center;
-        }
-        </style>
-
-        """
-    st.markdown(footer, unsafe_allow_html=True)
-    return
-
-
-def set_conn_login():
-    # default login session
-    if "login" not in session_state:
-        session_state.login = False
-        session_state.username = ''
-
-    # MySQL connection  - TBC = to be commented if mysql not installed
-    # conn = pymysql.connect(host='localhost', user='root', password='sa123', db='botlogins')
-
-    st.sidebar.markdown("""
-            <style>
-                div[data-testid="column"] {
-                    width: fit-content !important;
-                    flex: unset;
-                }
-                div[data-testid="column"] * {
-                    width: fit-content !important;
-                }
-            </style>
-            """, unsafe_allow_html=True)
-
-    st.sidebar.markdown("## Login")
-    with st.sidebar:
-        username = st.text_input('Username')
-        password = st.text_input('Password', type="password")
-
-    col1, col2, col3 = st.sidebar.columns([1, 1, 1])
-
-    with col1:
-        loginbutton = st.sidebar.button('Login')
-
-    with col2:
-        registerbutton = st.sidebar.button('Register')
-
-    with col3:
-        cancelbutton = st.sidebar.button('Cancel')
-
-    if loginbutton:
-        # Check logged in user with Database - TBC = next 5 lines to be commented if mysql not installed
-        # cursor = conn.cursor()
-        # query = 'SELECT * FROM users WHERE username=%s AND password=%s'
-        # values = (username, password)
-        # cursor.execute(query, values)
-        # record = cursor.fetchone()
-        # Uncomment this is if mysql not installed
-        record = True
-        if record:
-            session_state.login = True
-            session_state.username = username
-            st.session_state.sidebar_state = 'collapsed'
-            st.experimental_rerun()
-        else:
-            st.warning('Incorrect username or password')
-
-    if registerbutton:
-        session_state.username = 0
-        st.session_state.sidebar_state = 'collapsed'
-        st.experimental_rerun()
-
-    if cancelbutton:
-        session_state.username = ''
-        session_state.login = False
-
-    # Close DB connection - TBC = next 5 lines to be commented if mysql not installed
-    # conn.close()
-
-    return
+def user_input(user_question, files, selected_output):
+    if selected_output == "Gemini Response":
+        response = get_gemini_response(user_question)
+        st.subheader("The Response is")
+        st.text(response)
+        for chunk in response:
+            st.text(chunk)
+            st.session_state['chat_history'].append(("Bot", chunk))
+    elif selected_output == "Document Analysis":
+        with st.spinner(text="Analysing the files.."):
+            raw_text = get_text_from_files(files)
+            if not raw_text:  # Check for any errors during file reading
+                st.error("Failed to read any files. Check for errors and try again.")
+            else:
+                text_chunks = get_text_chunks(raw_text)
+                get_vector_store(text_chunks)
+                save_vector_store_local()  # Save vector store locally
+                st.success("Document analysis done")
+                embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001",
+                                                          google_api_key=os.environ.get("GOOGLE_API_KEY"))
+                new_db = FAISS.load_local("faiss_index", embeddings)
+                docs = new_db.similarity_search(user_question)
+                chain = get_conversational_chain()
+                response = chain.invoke(
+                    {"input_documents": docs, "question": user_question},
+                    return_only_outputs=True
+                )
+                st.text("\nReply:")
+                st.text_area(response["output_text"], disabled=True, key="response", height=300)
 
 
 def main():
-    # st.set_page_config("Adactin Bot", page_icon=":🤖:",initial_sidebar_state='expanded')
-    # set_png_as_page_bg('./images/AIImagesBG.png')
-    if 'sidebar_state' not in st.session_state:
-        st.session_state.sidebar_state = 'expanded'
+    st.set_page_config("Chat with Adactin Bot", page_icon="🤖")
 
-    st.set_page_config("Adactin Bot", page_icon=":🤖:", initial_sidebar_state=st.session_state.sidebar_state)
+    st.header("Chat with Adactin bot")
 
-    page_setup()
-    set_headerImage('./images/adactin_logo.png')
-    is_FileReadingEnabled = False
-    set_conn_login()
+    input_question = st.text_input("Input: ", key="input")
+    selected_output = st.radio("Select output:", ("Gemini Response", "Document Analysis"))
 
-    # Check login state
-    if session_state.login == True:
-        # st.sidebar.write('Hello {}!'.format(session_state.username))
-        # st.sidebar.sidebar_state = 'collapsed'
-        with st.container(border=True):
-            files = st.file_uploader("Upload PDF, DOC/DOCX, Excel or CSV Files", accept_multiple_files=True)
-            if is_FileReadingEnabled:
-                with st.spinner("Processing..."):
-                    raw_text = get_text_from_files(files)
-                    if not raw_text:  # Check for any errors during file reading
-                        st.error("Failed to read any files. Check for errors and try again.")
-                    else:
-                        text_chunks = get_text_chunks(raw_text)
-                        get_vector_store(text_chunks)
-                        save_vector_store_local()  # Save vector store locally
-                        st.success("Done")
+    files = st.file_uploader("Upload PDF, DOC/DOCX, Excel or CSV Files", accept_multiple_files=True)
 
-        with st.container(border=True):
-            user_question = st.text_input("",
-                                          value="",
-                                          key="user_input",
-                                          placeholder="Chat with Adactin Bot",
-                                          )
-            if user_question:
-                if files:
-                    is_FileReadingEnabled = True
-                    user_input(user_question)
-                    is_FileReadingEnabled = False
-    else:
-        st.write('')
-        # Login UI
+    submit = st.button("Ask the question")
 
-    if session_state.username == 0:
-        registerContainer = st.container(border=True)
-        with registerContainer:
-            username = st.text_input('Enter Username')
-            password = st.text_input('Enter Password', type="password")
-            confirmpassword = st.text_input('Confirm Password', type="password")
-            email = st.text_input('Enter Email')
-            registeruser = st.button("Register User")
-            if registeruser:
-                st.success("User registered successfully. Please login and get started...")
-                st.session_state.sidebar_state = 'expanded'
-                st.session_state.username = 1
-                st.rerun()
-                # registerContainer.empty()
-                # st.experimental_rerun()
+    if submit and input_question:
+        if selected_output == "Gemini Response":
+            response = get_gemini_response(input_question)
+            st.subheader("The Response is")
+            # Assuming there's a method or attribute to access text content
+            for chunk in response:
+                text_content = chunk.text  # Adjust this based on the actual structure of the response object
+                st.write(text_content)  # Write the text content to the app
+                st.session_state['chat_history'].append(("Bot", text_content))  # Append text content to chat history
+        elif selected_output == "Document Analysis":
+            user_input(input_question, files, selected_output)
 
-    # region Footer
-    apply_footer()
-    # end region
+    #st.subheader("The Chat History is")
+
+    if "chat_history" not in st.session_state:
+        st.session_state["chat_history"] = []
+    #
+    # if submit and input_question:
+    #     st.session_state["chat_history"].append(("You", input_question))
+    #     st.session_state["chat_history"].append(("Bot", get_gemini_response(input_question)))
+    #
+    # for role, text in st.session_state["chat_history"]:
+    #     st.write(f"{role}: {text}")
 
 
 if __name__ == "__main__":
     main()
+
