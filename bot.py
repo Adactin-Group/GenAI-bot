@@ -364,7 +364,7 @@ def main():
     st.set_page_config("Adactin Bot", page_icon=":🤖:", initial_sidebar_state=st.session_state.sidebar_state)
 
     page_setup()
-    set_headerImage('adactin_logo.png')
+    set_headerImage('./images/adactin_logo.png')
     is_FileReadingEnabled = False
     set_conn_login()
 
