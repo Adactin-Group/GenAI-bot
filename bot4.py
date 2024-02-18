@@ -19,7 +19,6 @@ load_dotenv()
 os.getenv("GOOGLE_API_KEY")
 genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
 
-
 def get_text_from_files(files):
     text = ""
     for file in files:
@@ -338,7 +337,7 @@ def set_conn_login():
         username = st.text_input('Username')
         password = st.text_input('Password', type="password")
 
-    col1, col2 = st.sidebar.columns([1, 1])
+    col1, col2 = st.sidebar.columns([0.2, 0.5])
     with col1:
         loginbutton = st.sidebar.button('Login')
 
@@ -359,8 +358,8 @@ def set_conn_login():
 
     if cancelbutton:
         session_state.username = ''
-        username=''
-        password=''
+        username = ""
+        password = ""
         session_state.login = False
     return
 
