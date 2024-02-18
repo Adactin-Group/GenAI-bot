@@ -321,10 +321,6 @@ def set_conn_login():
         session_state.login = False
         session_state.username = ''
 
-    # MySQL connection  - TBC = to be commented if mysql not installed
-    # conn = pymysql.connect(host='localhost', user='root', password='sa123', db='botlogins')
-    
-    
     st.sidebar.markdown("""
             <style>
                 div[data-testid="column"] {
@@ -350,15 +346,7 @@ def set_conn_login():
         cancelbutton = st.sidebar.button('Cancel')
 
     if loginbutton:
-        # Check logged in user with Database - TBC = next 5 lines to be commented if mysql not installed
-        # cursor = conn.cursor()
-        # query = 'SELECT * FROM users WHERE username=%s AND password=%s'
-        # values = (username, password)
-        # cursor.execute(query, values)
-        # record = cursor.fetchone()
-        # Uncomment this is if mysql not installed
         record = run_query("SELECT * from botusers where username='" + username + "' AND password='"+ password +"';")
-        #record = True
         if record:
             session_state.login = True
             session_state.username = username
@@ -374,9 +362,6 @@ def set_conn_login():
         username=''
         password=''
         session_state.login = False
-
-    # Close DB connection - TBC = next 5 lines to be commented if mysql not installed
-    #conn.close()
     return
 
 def main():
