@@ -1,5 +1,4 @@
 import shutil
-
 import streamlit as st
 from streamlit import session_state
 from PyPDF2 import PdfReader
@@ -14,6 +13,7 @@ from langchain.prompts import PromptTemplate
 from dotenv import load_dotenv
 from langchain.docstore.document import Document
 import pandas as pd
+import pyodbc
 
 load_dotenv()
 os.getenv("GOOGLE_API_KEY")
@@ -295,7 +295,26 @@ def apply_footer():
     st.markdown(footer, unsafe_allow_html=True)
     return
 
+@st.cache_resource
+def init_connection():
+    return pyodbc.connect(
+        "DRIVER={ODBC Driver 17 for SQL Server};SERVER=localhost\\SQLEXPRESS;DATABASE=BOT;UID=sa;PWD=sa123")
+        #+ st.secrets["server"]
+        #+ ";DATABASE="
+        #+ st.secrets["database"]
+        #+ ";UID="
+        #+ st.secrets["username"]
+        #+ ";PWD="
+        #+ st.secrets["password"]
+    #)
 
+@st.cache_data(ttl=600)
+def run_query(query):
+    conn = init_connection()
+    with conn.cursor() as cur:
+        cur.execute(query)
+        return cur.fetchall()
+     
 def set_conn_login():
     # default login session
     if "login" not in session_state:
@@ -304,7 +323,8 @@ def set_conn_login():
 
     # MySQL connection  - TBC = to be commented if mysql not installed
     # conn = pymysql.connect(host='localhost', user='root', password='sa123', db='botlogins')
-
+    
+    
     st.sidebar.markdown("""
             <style>
                 div[data-testid="column"] {
@@ -322,15 +342,11 @@ def set_conn_login():
         username = st.text_input('Username')
         password = st.text_input('Password', type="password")
 
-    col1, col2, col3 = st.sidebar.columns([1, 1, 1])
-
+    col1, col2 = st.sidebar.columns([1, 1])
     with col1:
         loginbutton = st.sidebar.button('Login')
 
     with col2:
-        registerbutton = st.sidebar.button('Register')
-
-    with col3:
         cancelbutton = st.sidebar.button('Cancel')
 
     if loginbutton:
@@ -341,47 +357,41 @@ def set_conn_login():
         # cursor.execute(query, values)
         # record = cursor.fetchone()
         # Uncomment this is if mysql not installed
-        record = True
+        record = run_query("SELECT * from botusers where username='" + username + "' AND password='"+ password +"';")
+        #record = True
         if record:
             session_state.login = True
             session_state.username = username
             st.session_state.sidebar_state = 'collapsed'
             st.experimental_rerun()
         else:
+            session_state.login = False
+            session_state.username = ''
             st.warning('Incorrect username or password')
-
-    if registerbutton:
-        session_state.username = 0
-        st.session_state.sidebar_state = 'collapsed'
-        st.experimental_rerun()
 
     if cancelbutton:
         session_state.username = ''
+        username=''
+        password=''
         session_state.login = False
 
     # Close DB connection - TBC = next 5 lines to be commented if mysql not installed
-    # conn.close()
-
+    #conn.close()
     return
 
-
 def main():
-    # st.set_page_config("Adactin Bot", page_icon=":🤖:",initial_sidebar_state='expanded')
-    # set_png_as_page_bg('./images/AIImagesBG.png')
     if 'sidebar_state' not in st.session_state:
         st.session_state.sidebar_state = 'expanded'
 
     st.set_page_config("Adactin Bot", page_icon=":🤖:", initial_sidebar_state=st.session_state.sidebar_state)
 
     page_setup()
-    set_headerImage('adactin_logo.png')
+    set_headerImage('./images/adactin_logo.png')
     is_FileReadingEnabled = False
     set_conn_login()
-
+  
     # Check login state
     if session_state.login == True:
-        # st.sidebar.write('Hello {}!'.format(session_state.username))
-        # st.sidebar.sidebar_state = 'collapsed'
         with st.container(border=True):
             files = st.file_uploader("Upload PDF, DOC/DOCX, Excel or CSV Files", accept_multiple_files=True)
             if is_FileReadingEnabled:
@@ -409,23 +419,7 @@ def main():
     else:
         st.write('')
         # Login UI
-
-    if session_state.username == 0:
-        registerContainer = st.container(border=True)
-        with registerContainer:
-            username = st.text_input('Enter Username')
-            password = st.text_input('Enter Password', type="password")
-            confirmpassword = st.text_input('Confirm Password', type="password")
-            email = st.text_input('Enter Email')
-            registeruser = st.button("Register User")
-            if registeruser:
-                st.success("User registered successfully. Please login and get started...")
-                st.session_state.sidebar_state = 'expanded'
-                st.session_state.username = 1
-                st.rerun()
-                # registerContainer.empty()
-                # st.experimental_rerun()
-
+    
     # region Footer
     apply_footer()
     # end region
