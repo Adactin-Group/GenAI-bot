@@ -298,7 +298,7 @@ def apply_footer():
 @st.cache_resource
 def init_connection():
     return pyodbc.connect(
-        "DRIVER={ODBC Driver 17 for SQL Server};SERVER=localhost\\SQLEXPRESS;DATABASE=BOT;UID=sa;PWD=sa123")
+        "DRIVER={ODBC Driver 17 for SQL Server};SERVER=aae-testwiz-dev01.database.windows.net;DATABASE=bot;UID=adminsa;PWD=sa@12345")
         #+ st.secrets["server"]
         #+ ";DATABASE="
         #+ st.secrets["database"]
