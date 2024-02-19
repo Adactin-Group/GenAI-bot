@@ -14,6 +14,7 @@ from dotenv import load_dotenv
 from langchain.docstore.document import Document
 import pandas as pd
 import pyodbc
+import time
 
 load_dotenv()
 os.getenv("GOOGLE_API_KEY")
@@ -247,6 +248,7 @@ def apply_footer():
 
 @st.cache_resource
 def init_connection():
+    time.sleep(1)
     return pyodbc.connect(
         "DRIVER={ODBC Driver 17 for SQL Server};SERVER=aae-testwiz-dev01.database.windows.net;DATABASE=bot;UID=adminsa;PWD=sa@12345")
         #+ st.secrets["server"]
@@ -258,13 +260,7 @@ def init_connection():
         #+ st.secrets["password"]
     #)
 
-def run_query(query):
-    conn = None
-    if conn == None: 
-        conn = init_connection()
-    else :
-        st.write("not connected " + conn)
-       
+def run_query(query,conn):
     try:
         with conn.cursor() as cur:
             cur.execute(query)
@@ -281,11 +277,26 @@ def run_query(query):
             #continue
         #raise  # Re-raise any other exception
         
+def open_conn():
+    conn = None
+    time.sleep(1)
+    if not conn: 
+        conn = init_connection()
+        st.markdown('connection initiated..')
+    return conn
+
+def close_conn(conn):
+    time.sleep(1)
+    if not conn: 
+        st.markdown('connection closing..')
+        conn.close()
+        
+        
 def set_conn_login():
     # default login session
     if "authState" not in session_state:
         session_state.authState = False
-        session_state.username = ''
+        st.session_state.username = ''
     
     st.sidebar.markdown("## Login")
     with st.sidebar:
@@ -300,39 +311,42 @@ def set_conn_login():
         clearbutton = st.sidebar.button('Clear')
 
     if loginbutton:
-        record = run_query("SELECT * from botusers where username='" + username + "' AND password='"+ password +"';")
+        #conn = open_conn()
+        record = run_query("SELECT * from botusers where username='" + username + "' AND password='"+ password +"';",init_connection())
         if record:
             session_state.authState = True
-            session_state.username = username
+            st.session_state.username = username
             st.session_state.sidebar_state = 'collapsed'
+            #close_conn(conn)
             st.experimental_rerun()
         else:
             session_state.authState = False
-            session_state.username = ''
+            st.session_state.username = ''
+            #close_conn(conn)
             st.warning('Incorrect username or password')
+            
 
     if clearbutton:
         username = ""
         password = ""
-        session_state.username = ''
+        st.session_state.username = ''
         session_state.authState = False
     return
 
 def main():
     if 'sidebar_state' not in st.session_state:
-        st.session_state.sidebar_state = 'expanded'
-        
+        st.session_state.sidebar_state = 'expanded' 
+    st.session_state.username = ''
     st.set_page_config("Adactin Bot", page_icon=":🤖:", initial_sidebar_state=st.session_state.sidebar_state)
-    st.header('How may I assist you today '+ session_state.username, divider='rainbow')
+    st.header('How may I assist you today '+ st.session_state.username, divider='rainbow')
     page_setup()
     set_headerImage('./images/adactin_logo.png')
     is_FileReadingEnabled = False
     set_conn_login()
-   
   
     # Check login state
     if session_state.authState == True:
-        searchoptions = st.radio("",["In Memory","Storage"],index=0,horizontal=True)
+        searchoptions = st.radio("Search ",["In Memory","Storage"],index=0,horizontal=True,label_visibility="hidden")
         if searchoptions == 'In Memory':
             with st.container(border=True):
                 files = st.file_uploader("Upload PDF, DOC/DOCX, Excel or CSV Files", accept_multiple_files=True)
