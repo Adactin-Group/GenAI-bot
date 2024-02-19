@@ -15,6 +15,8 @@ from langchain.docstore.document import Document
 import pandas as pd
 import pyodbc
 import time
+#from azure.storage.blob import BlobServiceClient
+from azure.storage.blob import ContainerClient
 
 load_dotenv()
 os.getenv("GOOGLE_API_KEY")
@@ -318,7 +320,7 @@ def set_conn_login():
             st.session_state.username = username
             st.session_state.sidebar_state = 'collapsed'
             #close_conn(conn)
-            st.experimental_rerun()
+            st.rerun()
         else:
             session_state.authState = False
             st.session_state.username = ''
@@ -332,6 +334,38 @@ def set_conn_login():
         st.session_state.username = ''
         session_state.authState = False
     return
+
+def connect_blob():
+    # Set the connection string, container name, and blob name
+    connection_string = "DefaultEndpointsProtocol=https;AccountName=aaetestwizsa01;AccountKey=yGkpAlJ4BeYflMBeHiOd0iF9hOipUcGZV7+C00ZRUOUpp+ds5CeF0BqbdAxJtHapFcmcyS5I0Y8u+AStWhJUZg==;EndpointSuffix=core.windows.net"
+    container = "bot"
+    blob_name = "Dolly Naga Priya Posa resume.docx"
+    account_url = "https://aaetestwizsa01.blob.core.windows.net/"
+    account_name="aaetestwizsa01"
+    account_key="yGkpAlJ4BeYflMBeHiOd0iF9hOipUcGZV7+C00ZRUOUpp+ds5CeF0BqbdAxJtHapFcmcyS5I0Y8u+AStWhJUZg=="
+
+    # Create a blob client and get the container reference
+    #blob_client = azureblob.BlockBlobService(connection_string=connection_string)
+    #container = blob_client.get_container_reference(container_name)
+    #blob_client = BlobServiceClient.from_connection_string(conn_str=connection_string)
+    #blob = blob_client.get_blob_client(container,blob_name)
+    #st.write (blob.get_blob_properties)
+    conatinerBlob = ContainerClient.from_connection_string(conn_str=connection_string,container_name=container)
+    #blob1 = conatiner.list_blob_names
+    
+    blob_list = conatinerBlob.list_blobs()
+    st.write("List of uploaded files :")
+    for blob in blob_list:
+        st.write(blob.name + '\n')
+     
+    # Download the blob to a local file
+    #local_file_name = blob_name
+    #container.get_blob_to_path(blob_name, local_file_name)
+
+    # Open the local file and read the CSV data
+    #with open(container, "r") as file:
+     #   csv_data = file.read()
+      #  st.write(csv_data)
 
 def main():
     if 'sidebar_state' not in st.session_state:
@@ -361,7 +395,9 @@ def main():
                             get_vector_store(text_chunks)
                             save_vector_store_local()  # Save vector store locally
                             st.success("Done")
-
+        else:
+            connect_blob()
+            
         with st.container(border=True):
             user_question = st.text_input("",
                                           value="",
@@ -373,6 +409,8 @@ def main():
                     is_FileReadingEnabled = True
                     user_input(user_question)
                     is_FileReadingEnabled = False
+        
+        
     else:
         st.write('')
         # Login UI

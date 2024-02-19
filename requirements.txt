@@ -96,3 +96,4 @@ yarl==1.9.4
 zipp==3.17.0
 streamlit_toggle==0.1.3
 pyodbc==5.1.0
+azure-storage-blob==12.19..0
