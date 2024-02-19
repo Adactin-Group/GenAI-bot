@@ -336,6 +336,7 @@ def set_conn_login():
 def main():
     if 'sidebar_state' not in st.session_state:
         st.session_state.sidebar_state = 'expanded' 
+        
     st.session_state.username = ''
     st.set_page_config("Adactin Bot", page_icon=":🤖:", initial_sidebar_state=st.session_state.sidebar_state)
     st.header('How may I assist you today '+ st.session_state.username, divider='rainbow')
