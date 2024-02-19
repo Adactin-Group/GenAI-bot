@@ -307,13 +307,30 @@ def init_connection():
         #+ st.secrets["password"]
     #)
 
+
 @st.cache_data(ttl=600)
 def run_query(query):
-    conn = init_connection()
-    with conn.cursor() as cur:
-        cur.execute(query)
-        return cur.fetchall()
-     
+    conn = None
+    if not conn: 
+        conn = init_connection()
+    
+    try:
+        with conn.cursor() as cur:
+            cur.execute(query)
+            return cur.fetchall()
+    except pyodbc.Error as pe:
+        print("Error:", pe)
+        if pe.args[0] == "08S01":  # Communication error.
+            # Nuke the connection and retry.
+            try:
+                conn.close()
+            except:
+                pass
+            conn = None
+            #continue
+        #raise  # Re-raise any other exception
+        
+    
 def set_conn_login():
     # default login session
     if "login" not in session_state:
@@ -357,9 +374,9 @@ def set_conn_login():
             st.warning('Incorrect username or password')
 
     if cancelbutton:
-        session_state.username = ''
         username = ""
         password = ""
+        session_state.username = ''
         session_state.login = False
     return
 
