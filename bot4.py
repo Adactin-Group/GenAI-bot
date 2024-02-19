@@ -140,7 +140,6 @@ def set_headerImage(headerFile):
     <style>
     [data-testid="stHeader"] {{
     background-image: url("data:image/png;base64,%s");
-
     }}
     </style>  
     """ % bin_str
@@ -199,8 +198,6 @@ def page_setup():
         }
         [data-testid="stButton"] {
             display: inline-block;
-            width:15%;
-             margin-left: 15%;
         }
      [data-testid="stIFrame"]{
             color-scheme : unset !important;
@@ -211,52 +208,6 @@ def page_setup():
         """,
         unsafe_allow_html=True
     )
-
-    custom_html = """
-    <div class="banner">
-        <h1 class="chat-title pulse-text">How may I assist you today</h1>
-    </div>
-
-    <div>
-        <h5 class="chat-subtitle">(Please login or register to get started...)</h5>
-
-    <style>
-        .banner {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 100%;
-            padding-left: 0%;
-            color-scheme : unset;
-
-        }
-
-        .banner img {
-            width: 100px; /* Adjust the width of the image as needed */
-            margin-right: auto; /* Add some space between the image and the text */
-
-        }
-
-        .chat-title {
-            text-align: center;
-            font-family: Arial, sans-serif;
-            margin-right: 38%;
-
-        }
-
-        .chat-subtitle {
-            text-align: center;
-            font-family: Arial, sans-serif;
-            margin-right: 15%;
-            height: 5px;
-            font-style: italic
-        }
-
-
-    </style>
-    """
-    # Display the custom HTML
-    st.components.v1.html(custom_html)
     return
 
 
@@ -307,13 +258,13 @@ def init_connection():
         #+ st.secrets["password"]
     #)
 
-
-@st.cache_data(ttl=600)
 def run_query(query):
     conn = None
-    if not conn: 
+    if conn == None: 
         conn = init_connection()
-    
+    else :
+        st.write("not connected " + conn)
+       
     try:
         with conn.cursor() as cur:
             cur.execute(query)
@@ -330,81 +281,71 @@ def run_query(query):
             #continue
         #raise  # Re-raise any other exception
         
-    
 def set_conn_login():
     # default login session
-    if "login" not in session_state:
-        session_state.login = False
+    if "authState" not in session_state:
+        session_state.authState = False
         session_state.username = ''
-
-    st.sidebar.markdown("""
-            <style>
-                div[data-testid="column"] {
-                    width: fit-content !important;
-                    flex: unset;
-                }
-                div[data-testid="column"] * {
-                    width: fit-content !important;
-                }
-            </style>
-            """, unsafe_allow_html=True)
-
+    
     st.sidebar.markdown("## Login")
     with st.sidebar:
         username = st.text_input('Username')
         password = st.text_input('Password', type="password")
 
-    col1, col2 = st.sidebar.columns([0.2, 0.5])
+    col1, col2 = st.sidebar.columns(2)
     with col1:
         loginbutton = st.sidebar.button('Login')
 
     with col2:
-        cancelbutton = st.sidebar.button('Cancel')
+        clearbutton = st.sidebar.button('Clear')
 
     if loginbutton:
         record = run_query("SELECT * from botusers where username='" + username + "' AND password='"+ password +"';")
         if record:
-            session_state.login = True
+            session_state.authState = True
             session_state.username = username
             st.session_state.sidebar_state = 'collapsed'
             st.experimental_rerun()
         else:
-            session_state.login = False
+            session_state.authState = False
             session_state.username = ''
             st.warning('Incorrect username or password')
 
-    if cancelbutton:
+    if clearbutton:
         username = ""
         password = ""
         session_state.username = ''
-        session_state.login = False
+        session_state.authState = False
     return
 
 def main():
     if 'sidebar_state' not in st.session_state:
         st.session_state.sidebar_state = 'expanded'
-
+        
     st.set_page_config("Adactin Bot", page_icon=":🤖:", initial_sidebar_state=st.session_state.sidebar_state)
-
+    st.header('How may I assist you today '+ session_state.username, divider='rainbow')
     page_setup()
     set_headerImage('./images/adactin_logo.png')
     is_FileReadingEnabled = False
     set_conn_login()
+   
   
     # Check login state
-    if session_state.login == True:
-        with st.container(border=True):
-            files = st.file_uploader("Upload PDF, DOC/DOCX, Excel or CSV Files", accept_multiple_files=True)
-            if is_FileReadingEnabled:
-                with st.spinner("Processing..."):
-                    raw_text = get_text_from_files(files)
-                    if not raw_text:  # Check for any errors during file reading
-                        st.error("Failed to read any files. Check for errors and try again.")
-                    else:
-                        text_chunks = get_text_chunks(raw_text)
-                        get_vector_store(text_chunks)
-                        save_vector_store_local()  # Save vector store locally
-                        st.success("Done")
+    if session_state.authState == True:
+        searchoptions = st.radio("",["In Memory","Storage"],index=0,horizontal=True)
+        if searchoptions == 'In Memory':
+            with st.container(border=True):
+                files = st.file_uploader("Upload PDF, DOC/DOCX, Excel or CSV Files", accept_multiple_files=True)
+                if is_FileReadingEnabled:
+                    with st.spinner("Processing..."):
+                        raw_text = get_text_from_files(files)
+                        if not raw_text:  # Check for any errors during file reading
+                            st.error("Failed to read any files. Check for errors and try again.")
+                        else:
+                            text_chunks = get_text_chunks(raw_text)
+                            get_vector_store(text_chunks)
+                            save_vector_store_local()  # Save vector store locally
+                            st.success("Done")
 
         with st.container(border=True):
             user_question = st.text_input("",
