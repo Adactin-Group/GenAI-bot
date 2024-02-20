@@ -70,12 +70,12 @@ def get_vector_store(text_chunks):
     vector_store.save_local("faiss_index")
     # return vector_store
 
-def save_vector_store_local():
-    if os.path.exists("faiss_index"):
-        shutil.make_archive("faiss_index", 'zip', "faiss_index")
-        shutil.move("faiss_index.zip", "release/faiss_index.zip")
-    else:
-        print("faiss_index directory not found.")
+# def save_vector_store_local():
+#     if os.path.exists("faiss_index"):
+#         shutil.make_archive("faiss_index", 'zip', "faiss_index")
+#         shutil.move("faiss_index.zip", "release/faiss_index.zip")
+#     else:
+#         print("faiss_index directory not found.")
 
 def get_conversational_chain():
     prompt_template = """
@@ -389,7 +389,7 @@ def main():
                         else:
                             text_chunks = get_text_chunks(raw_text)
                             get_vector_store(text_chunks)
-                            save_vector_store_local()  # Save vector store locally
+                            # save_vector_store_local()  # Save vector store locally
                             st.success("Done")
         else:
             connect_blob()
