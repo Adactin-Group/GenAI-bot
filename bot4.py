@@ -251,8 +251,7 @@ def apply_footer():
 @st.cache_resource
 def init_connection():
     time.sleep(1)
-    return pyodbc.connect(
-        "DRIVER={ODBC Driver 17 for SQL Server};SERVER=aae-testwiz-dev01.database.windows.net;DATABASE=bot;UID=adminsa;PWD=sa@12345")
+    return pyodbc.connect(os.getenv("SQL_CON"))
         #+ st.secrets["server"]
         #+ ";DATABASE="
         #+ st.secrets["database"]
@@ -337,27 +336,23 @@ def set_conn_login():
 
 def connect_blob():
     # Set the connection string, container name, and blob name
-    connection_string = "DefaultEndpointsProtocol=https;AccountName=aaetestwizsa01;AccountKey=yGkpAlJ4BeYflMBeHiOd0iF9hOipUcGZV7+C00ZRUOUpp+ds5CeF0BqbdAxJtHapFcmcyS5I0Y8u+AStWhJUZg==;EndpointSuffix=core.windows.net"
-    container = "bot"
-    blob_name = "Dolly Naga Priya Posa resume.docx"
-    account_url = "https://aaetestwizsa01.blob.core.windows.net/"
-    account_name="aaetestwizsa01"
-    account_key="yGkpAlJ4BeYflMBeHiOd0iF9hOipUcGZV7+C00ZRUOUpp+ds5CeF0BqbdAxJtHapFcmcyS5I0Y8u+AStWhJUZg=="
+    connection_string = os.getenv("BLOB_CON")
+    container = os.getenv("BLOB_CONTAINER")
+    account_url = os.getenv("BLOB_ACC_URL")
+    account_name=os.getenv("BLOB_ACC_NAME")
+    account_key=os.getenv("BLOB_ACC_KEY")
 
-    # Create a blob client and get the container reference
-    #blob_client = azureblob.BlockBlobService(connection_string=connection_string)
-    #container = blob_client.get_container_reference(container_name)
-    #blob_client = BlobServiceClient.from_connection_string(conn_str=connection_string)
-    #blob = blob_client.get_blob_client(container,blob_name)
-    #st.write (blob.get_blob_properties)
     conatinerBlob = ContainerClient.from_connection_string(conn_str=connection_string,container_name=container)
-    #blob1 = conatiner.list_blob_names
     
     blob_list = conatinerBlob.list_blobs()
     st.write("List of uploaded files :")
     for blob in blob_list:
         st.write(blob.name + '\n')
-     
+        blob_client = conatinerBlob.get_blob_client(blob)
+        st.write(blob_client.download_blob(offset=1,length=100).read())
+        #st.write(blob_client.download_blob(offset=1,length=100).chunks)
+        
+    #byte_data= blob_client.download_blob().readall()
     # Download the blob to a local file
     #local_file_name = blob_name
     #container.get_blob_to_path(blob_name, local_file_name)
@@ -370,10 +365,11 @@ def connect_blob():
 def main():
     if 'sidebar_state' not in st.session_state:
         st.session_state.sidebar_state = 'expanded' 
-        
-    st.session_state.username = ''
+    if 'username' not in st.session_state:
+        st.session_state.username = ''
+    
     st.set_page_config("Adactin Bot", page_icon=":🤖:", initial_sidebar_state=st.session_state.sidebar_state)
-    st.header('How may I assist you today '+ st.session_state.username, divider='rainbow')
+    st.header('What information can I assist you with finding today '+ st.session_state.username, divider='rainbow')
     page_setup()
     set_headerImage('./images/adactin_logo.png')
     is_FileReadingEnabled = False
@@ -381,7 +377,7 @@ def main():
   
     # Check login state
     if session_state.authState == True:
-        searchoptions = st.radio("Search ",["In Memory","Storage"],index=0,horizontal=True,label_visibility="hidden")
+        searchoptions = st.radio("Search ",["In Memory","Storage"],index=0,horizontal=True,label_visibility='visible')
         if searchoptions == 'In Memory':
             with st.container(border=True):
                 files = st.file_uploader("Upload PDF, DOC/DOCX, Excel or CSV Files", accept_multiple_files=True)
