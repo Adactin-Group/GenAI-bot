@@ -365,12 +365,15 @@ def main():
                         st.success("Done")
         elif searchoptions == 'Storage':
             connect_blob()
-            raw_text = get_text_from_blob()  # Retrieve text from blob storage
+            raw_text = connect_blob()  # Retrieve text from blob storage
             text_chunks = get_text_chunks(raw_text)
             get_vector_store(text_chunks)
         else:
-            response = get_gemini_response(input_question)  # Call your actual function
-            # Show the response in a similar way as the original code did
+            response = get_gemini_response(input_question)
+            for chunk in response:
+                text_content = chunk.text
+                st.write(text_chunks)
+                st.session_state['chat_history'].append(("Bot", text_content))
         
         with st.container(border=True):
             user_question = st.text_input("",
@@ -379,10 +382,13 @@ def main():
                                           placeholder="Chat with Adactin Bot",
                                           )
             if user_question:
-                if files:
-                    is_FileReadingEnabled = True
-                    user_input(user_question)
-                    is_FileReadingEnabled = False
+                #if files:
+                is_FileReadingEnabled = True
+                user_input(user_question)
+                is_FileReadingEnabled = False
+            
+            if "chat_history" not in st.session_state:
+                st.session_state["chat_history"] = []
         
         
     else:
