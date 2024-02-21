@@ -258,11 +258,13 @@ def run_query(query,conn):
     try:
         with conn.cursor() as cur:
             cur.execute(query)
-            return  cur.fetchall()
+            #return  cur.fetchall()
+            records = cur.fetchall()
+            return records
     except pyodbc.Error as pe:
         print("Error:", pe)
-    finally:
-        conn.close()
+    #finally:
+        #conn.close()
                 
 def set_conn_login():
     # default login session
