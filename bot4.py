@@ -350,6 +350,7 @@ def connect_blob():
         st.write(blob.name + '\n')
         blob_client = conatinerBlob.get_blob_client(blob)
         st.write(blob_client.download_blob(offset=1,length=100).read())
+        #st.write(blob_client.download_blob().readall())
         #st.write(blob_client.download_blob(offset=1,length=100).chunks)
         
     #byte_data= blob_client.download_blob().readall()
@@ -369,7 +370,7 @@ def main():
         st.session_state.username = ''
     
     st.set_page_config("Adactin Bot", page_icon=":🤖:", initial_sidebar_state=st.session_state.sidebar_state)
-    st.header('What information can I assist you with finding today '+ st.session_state.username, divider='rainbow')
+    st.header( st.session_state.username + ', How may I assist you in finding what you are looking for today ', divider='rainbow')
     page_setup()
     set_headerImage('./images/adactin_logo.png')
     is_FileReadingEnabled = False

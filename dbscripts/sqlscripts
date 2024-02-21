@@ -196,3 +196,5 @@ GO
 
 
 
+INSERT INTO botusers(username,password,email,roleid,active)
+ values('abc','abc123','abc@adactin.com',2,1)
