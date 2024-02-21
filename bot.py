@@ -75,14 +75,14 @@ def get_vector_store(text_chunks):
     vector_store.save_local("faiss_index")
 
 
-def save_vector_store_local():
-    if os.path.exists("faiss_index"):
-        if not os.path.exists("release"):
-            os.makedirs("release")  # Create the 'release' directory if it doesn't exist
-        shutil.make_archive("faiss_index", 'zip', "faiss_index")
-        shutil.move("faiss_index.zip", "release/faiss_index.zip")
-    else:
-        print("faiss_index directory not found.")
+# def save_vector_store_local():
+#     if os.path.exists("faiss_index"):
+#         if not os.path.exists("release"):
+#             os.makedirs("release")  # Create the 'release' directory if it doesn't exist
+#         shutil.make_archive("faiss_index", 'zip', "faiss_index")
+#         shutil.move("faiss_index.zip", "release/faiss_index.zip")
+#     else:
+#         print("faiss_index directory not found.")
 
 
 
@@ -119,7 +119,7 @@ def user_input(user_question, files, selected_output):
             else:
                 text_chunks = get_text_chunks(raw_text)
                 get_vector_store(text_chunks)
-                save_vector_store_local()  # Save vector store locally
+                # save_vector_store_local()  # Save vector store locally
                 st.success("Document analysis done")
                 embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001",
                                                           google_api_key=os.environ.get("GOOGLE_API_KEY"))
