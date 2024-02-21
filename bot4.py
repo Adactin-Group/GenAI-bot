@@ -253,46 +253,17 @@ def init_connection():
     time.sleep(1)
     return pyodbc.connect(os.getenv("SQL_CON"))
         #+ st.secrets["server"]
-        #+ ";DATABASE="
-        #+ st.secrets["database"]
-        #+ ";UID="
-        #+ st.secrets["username"]
-        #+ ";PWD="
-        #+ st.secrets["password"]
-    #)
 
 def run_query(query,conn):
     try:
         with conn.cursor() as cur:
             cur.execute(query)
-            return cur.fetchall()
+            return  cur.fetchall()
     except pyodbc.Error as pe:
         print("Error:", pe)
-        if pe.args[0] == "08S01":  # Communication error.
-            # Nuke the connection and retry.
-            try:
-                conn.close()
-            except:
-                pass
-            conn = None
-            #continue
-        #raise  # Re-raise any other exception
-        
-def open_conn():
-    conn = None
-    time.sleep(1)
-    if not conn: 
-        conn = init_connection()
-        st.markdown('connection initiated..')
-    return conn
-
-def close_conn(conn):
-    time.sleep(1)
-    if not conn: 
-        st.markdown('connection closing..')
+    finally:
         conn.close()
-        
-        
+                
 def set_conn_login():
     # default login session
     if "authState" not in session_state:
@@ -341,9 +312,7 @@ def connect_blob():
     account_url = os.getenv("BLOB_ACC_URL")
     account_name=os.getenv("BLOB_ACC_NAME")
     account_key=os.getenv("BLOB_ACC_KEY")
-
-    conatinerBlob = ContainerClient.from_connection_string(conn_str=connection_string,container_name=container)
-    
+    conatinerBlob = ContainerClient.from_connection_string(conn_str=connection_string,container_name=container)   
     blob_list = conatinerBlob.list_blobs()
     st.write("List of uploaded files :")
     for blob in blob_list:
@@ -353,16 +322,6 @@ def connect_blob():
         #st.write(blob_client.download_blob().readall())
         #st.write(blob_client.download_blob(offset=1,length=100).chunks)
         
-    #byte_data= blob_client.download_blob().readall()
-    # Download the blob to a local file
-    #local_file_name = blob_name
-    #container.get_blob_to_path(blob_name, local_file_name)
-
-    # Open the local file and read the CSV data
-    #with open(container, "r") as file:
-     #   csv_data = file.read()
-      #  st.write(csv_data)
-
 def main():
     if 'sidebar_state' not in st.session_state:
         st.session_state.sidebar_state = 'expanded' 
