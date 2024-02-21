@@ -316,9 +316,10 @@ def connect_blob():
     blob_list = conatinerBlob.list_blobs()
     st.write("List of uploaded files :")
     for blob in blob_list:
-        st.write(blob.name + '\n')
+        st.write(blob.name + ' - ' + blob.last_modified.strftime('%m/%d/%Y, %H:%M:%S') + '\n')
         blob_client = conatinerBlob.get_blob_client(blob)
-        st.write(blob_client.download_blob(offset=1,length=100).read())
+        #st.write("Reading binary data : ")
+        st.write(blob_client.download_blob(offset=1,length=50).read())
         #st.write(blob_client.download_blob().readall())
         #st.write(blob_client.download_blob(offset=1,length=100).chunks)
         
