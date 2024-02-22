@@ -252,7 +252,6 @@ def apply_footer():
 def init_connection():
     time.sleep(1)
     return pyodbc.connect(os.getenv("SQL_CON"))
-        #+ st.secrets["server"]
 
 def run_query(query,conn):
     try:
@@ -263,9 +262,7 @@ def run_query(query,conn):
             return records
     except pyodbc.Error as pe:
         print("Error:", pe)
-    #finally:
-        #conn.close()
-                
+
 def set_conn_login():
     # default login session
     if "authState" not in session_state:
@@ -285,20 +282,16 @@ def set_conn_login():
         clearbutton = st.sidebar.button('Clear')
 
     if loginbutton:
-        #conn = open_conn()
         record = run_query("SELECT * from botusers where username='" + username + "' AND password='"+ password +"';",init_connection())
         if record:
             session_state.authState = True
             st.session_state.username = username
             st.session_state.sidebar_state = 'collapsed'
-            #close_conn(conn)
             st.rerun()
         else:
             session_state.authState = False
             st.session_state.username = ''
-            #close_conn(conn)
             st.warning('Incorrect username or password')
-            
 
     if clearbutton:
         username = ""
@@ -316,7 +309,7 @@ def connect_blob():
     account_key=os.getenv("BLOB_ACC_KEY")
     conatinerBlob = ContainerClient.from_connection_string(conn_str=connection_string,container_name=container)   
     blob_list = conatinerBlob.list_blobs()
-    st.write("List of uploaded files :")
+    st.write("List of uploaded files (all files) :")
     for blob in blob_list:
         st.write(blob.name + ' - ' + blob.last_modified.strftime('%m/%d/%Y, %H:%M:%S') + '\n')
         blob_client = conatinerBlob.get_blob_client(blob)
