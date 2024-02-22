@@ -2,7 +2,7 @@ import shutil
 import streamlit as st
 from streamlit import session_state
 from PyPDF2 import PdfReader
-import os, docx, Common.common as common
+import os, docx, common.commonutil as common
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 import google.generativeai as genai
@@ -172,21 +172,10 @@ def page_setup():
     )
     return
 
-
-
-
 @st.cache_resource
 def init_connection():
     time.sleep(1)
     return pyodbc.connect(os.getenv("SQL_CON"))
-        #+ st.secrets["server"]
-        #+ ";DATABASE="
-        #+ st.secrets["database"]
-        #+ ";UID="
-        #+ st.secrets["username"]
-        #+ ";PWD="
-        #+ st.secrets["password"]
-    #)
 
 def run_query(query,conn):
     try:
@@ -204,21 +193,6 @@ def run_query(query,conn):
             conn = None
             #continue
         #raise  # Re-raise any other exception
-        
-def open_conn():
-    conn = None
-    time.sleep(1)
-    if not conn: 
-        conn = init_connection()
-        st.markdown('connection initiated..')
-    return conn
-
-def close_conn(conn):
-    time.sleep(1)
-    if not conn: 
-        st.markdown('connection closing..')
-        conn.close()
-        
         
 def set_conn_login():
     # default login session

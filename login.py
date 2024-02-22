@@ -1,7 +1,5 @@
 import streamlit as st
-import Common.common as common
-
-
+import common.commonutil as common
 
 def authenticate(username, password):
     # hardcoded username and password
@@ -87,7 +85,7 @@ def login():
             return False
 
 def redirected_page():
-    st.switch_page("Pages/bot4.py") 
+    st.switch_page("pages/bot4.py") 
 
 def main():
     st.set_page_config("Adactin Login", page_icon=":🤖:", initial_sidebar_state="collapsed")
