@@ -2,7 +2,7 @@ import shutil
 import streamlit as st
 from streamlit import session_state
 from PyPDF2 import PdfReader
-import os, docx, base64
+import os, docx, common.commonutil as common
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 import google.generativeai as genai
@@ -70,12 +70,12 @@ def get_vector_store(text_chunks):
     vector_store.save_local("faiss_index")
     # return vector_store
 
-# def save_vector_store_local():
-#     if os.path.exists("faiss_index"):
-#         shutil.make_archive("faiss_index", 'zip', "faiss_index")
-#         shutil.move("faiss_index.zip", "release/faiss_index.zip")
-#     else:
-#         print("faiss_index directory not found.")
+def save_vector_store_local():
+    if os.path.exists("faiss_index"):
+        shutil.make_archive("faiss_index", 'zip', "faiss_index")
+        shutil.move("faiss_index.zip", "release/faiss_index.zip")
+    else:
+        print("faiss_index directory not found.")
 
 def get_conversational_chain():
     prompt_template = """
@@ -109,48 +109,6 @@ def user_input(user_question):
         st.text_area(response["output_text"], disabled=True, key="response", height=300)
 
 
-# @st.cache(allow_output_mutation=True)
-def get_base64_of_bin_file(bin_file):
-    with open(bin_file, 'rb') as f:
-        data = f.read()
-    return base64.b64encode(data).decode()
-
-
-def set_png_as_page_bg(png_file):
-    bin_str = get_base64_of_bin_file(png_file)
-    page_bg_img = f"""
-    <style>
-    [data-testid="stAppViewContainer"] > .main {{
-    background-image: url("data:image/png;base64,%s");
-    background-size: cover;
-    background-position: center center;
-    background-repeat: no-repeat;
-    background-attachment: local;
-    }}
-    [data-testid="stHeader"] {{
-    background: rgba(0,0,0,0);
-    }}
-    </style>  
-    """ % bin_str
-
-    st.markdown(page_bg_img, unsafe_allow_html=True)
-    return
-
-
-def set_headerImage(headerFile):
-    bin_str = get_base64_of_bin_file(headerFile)
-    page_bg_img = f"""
-    <style>
-    [data-testid="stHeader"] {{
-    background-image: url("data:image/png;base64,%s");
-    }}
-    </style>  
-    """ % bin_str
-
-    st.markdown(page_bg_img, unsafe_allow_html=True)
-    return
-
-
 def page_setup():
     st.markdown(
         """
@@ -162,7 +120,7 @@ def page_setup():
             }
         .main {
             max-width: 100%;
-            background: linear-gradient(to bottom , #FFFFFF, #f0f2f6);
+            background-color: #d5eef7;
             }
         [data-testid="stAppViewBlockContainer"] {
             width: 100%; /* Set the width to 100% */
@@ -198,6 +156,7 @@ def page_setup():
                     background-position: 1%;
                     height: 11%;
                     background-size: 5%;
+                    background-color: #d5eef7;
         }
         [data-testid="stButton"] {
             display: inline-block;
@@ -213,59 +172,28 @@ def page_setup():
     )
     return
 
-
-def apply_footer():
-    footer = """
-        <div class="footer">
-        <p>Copyright © 2024 Adactin Group Pty Ltd . All rights reserved. Privacy Policy</p>
-        </div>
-
-        <style>
-        a:link , a:visited{
-        color: blue;
-        background-color: transparent;
-        text-decoration: underline;
-        }
-
-        a:hover,  a:active {
-        color: red;
-        background-color: transparent;
-        text-decoration: underline;
-        }
-
-        .footer {
-        position: fixed;
-        left: 0;
-        bottom: 0;
-        width: 100%;
-        background-color: white;
-        color: black;
-        text-align: center;
-        }
-        </style>
-
-        """
-    st.markdown(footer, unsafe_allow_html=True)
-    return
-
 @st.cache_resource
 def init_connection():
     time.sleep(1)
     return pyodbc.connect(os.getenv("SQL_CON"))
-        #+ st.secrets["server"]
 
 def run_query(query,conn):
     try:
         with conn.cursor() as cur:
             cur.execute(query)
-            #return  cur.fetchall()
-            records = cur.fetchall()
-            return records
+            return cur.fetchall()
     except pyodbc.Error as pe:
         print("Error:", pe)
-    #finally:
-        #conn.close()
-                
+        if pe.args[0] == "08S01":  # Communication error.
+            # Nuke the connection and retry.
+            try:
+                conn.close()
+            except:
+                pass
+            conn = None
+            #continue
+        #raise  # Re-raise any other exception
+        
 def set_conn_login():
     # default login session
     if "authState" not in session_state:
@@ -314,32 +242,41 @@ def connect_blob():
     account_url = os.getenv("BLOB_ACC_URL")
     account_name=os.getenv("BLOB_ACC_NAME")
     account_key=os.getenv("BLOB_ACC_KEY")
-    conatinerBlob = ContainerClient.from_connection_string(conn_str=connection_string,container_name=container)   
+
+    conatinerBlob = ContainerClient.from_connection_string(conn_str=connection_string,container_name=container)
+    
     blob_list = conatinerBlob.list_blobs()
     st.write("List of uploaded files :")
     for blob in blob_list:
-        st.write(blob.name + ' - ' + blob.last_modified.strftime('%m/%d/%Y, %H:%M:%S') + '\n')
+        st.write(blob.name + '\n')
         blob_client = conatinerBlob.get_blob_client(blob)
-        #st.write("Reading binary data : ")
-        st.write(blob_client.download_blob(offset=1,length=50).read())
-        #st.write(blob_client.download_blob().readall())
+        st.write(blob_client.download_blob(offset=1,length=100).read())
         #st.write(blob_client.download_blob(offset=1,length=100).chunks)
         
+    #byte_data= blob_client.download_blob().readall()
+    # Download the blob to a local file
+    #local_file_name = blob_name
+    #container.get_blob_to_path(blob_name, local_file_name)
+
+    # Open the local file and read the CSV data
+    #with open(container, "r") as file:
+     #   csv_data = file.read()
+      #  st.write(csv_data)
+
 def main():
     if 'sidebar_state' not in st.session_state:
         st.session_state.sidebar_state = 'expanded' 
     if 'username' not in st.session_state:
         st.session_state.username = ''
     
-    st.set_page_config("Adactin Bot", page_icon=":🤖:", initial_sidebar_state=st.session_state.sidebar_state)
-    st.header( st.session_state.username + ', How may I assist you in finding what you are looking for today ', divider='rainbow')
+    st.set_page_config("Adactin Bot", page_icon=":🤖:", initial_sidebar_state="collapsed")
+    st.header('What information can I assist you with finding today '+ st.session_state.username, divider='rainbow')
     page_setup()
-    set_headerImage('./images/adactin_logo.png')
+    common.set_headerImage('./images/adactin_logo.png')
     is_FileReadingEnabled = False
-    set_conn_login()
   
     # Check login state
-    if session_state.authState == True:
+    if common.session_state.authState == True:
         searchoptions = st.radio("Search ",["In Memory","Storage"],index=0,horizontal=True,label_visibility='visible')
         if searchoptions == 'In Memory':
             with st.container(border=True):
@@ -352,13 +289,13 @@ def main():
                         else:
                             text_chunks = get_text_chunks(raw_text)
                             get_vector_store(text_chunks)
-                            # save_vector_store_local()  # Save vector store locally
+                            save_vector_store_local()  # Save vector store locally
                             st.success("Done")
         else:
             connect_blob()
             
-        with st.container(border=True):
-            user_question = st.text_input("",
+            with st.container(border=True):
+                user_question = st.text_input("",
                                           value="",
                                           key="user_input",
                                           placeholder="Chat with Adactin Bot",
@@ -375,7 +312,7 @@ def main():
         # Login UI
     
     # region Footer
-    apply_footer()
+    common.apply_footer()
     # end region
 
 

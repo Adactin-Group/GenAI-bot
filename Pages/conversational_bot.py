@@ -97,7 +97,7 @@ def user_input(user_question, vector_store, chat_history):
 
 def main():
     st.set_page_config("Chat with Adactin Bot", page_icon="🤖")
-    st.image("./adactin_logo.jpg", use_column_width=False, width=150)
+    st.image("./images/adactin_logo.png", use_column_width=False, width=150)
     st.title("Chat with your Documents")
     files = st.file_uploader("Upload PDF, DOC/DOCX, Excel, or CSV Files", accept_multiple_files=True)
 
