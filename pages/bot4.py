@@ -1,0 +1,248 @@
+import shutil
+import streamlit as st
+from streamlit import session_state
+from PyPDF2 import PdfReader
+import os, docx, base64, common.commonutil as common
+from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
+import google.generativeai as genai
+from langchain_community.vectorstores import FAISS
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain.chains.question_answering import load_qa_chain
+from langchain.prompts import PromptTemplate
+from dotenv import load_dotenv
+from langchain.docstore.document import Document
+import pandas as pd
+import pyodbc
+import time
+#from azure.storage.blob import BlobServiceClient
+from azure.storage.blob import ContainerClient
+
+load_dotenv()
+os.getenv("GOOGLE_API_KEY")
+genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
+
+def get_text_from_files(files):
+    text = ""
+    for file in files:
+        if file.name.endswith(".pdf"):
+            try:
+                pdf_reader = PdfReader(file)
+                for page in pdf_reader.pages:
+                    text += page.extract_text()
+            except Exception as e:
+                st.error(f"Error reading PDF file: {e}")
+        elif file.name.endswith((".doc", ".docx")):
+            try:
+                doc = docx.Document(file)
+                for paragraph in doc.paragraphs:
+                    text += paragraph.text
+            except Exception as e:
+                st.error(f"Error reading DOC/DOCX file: {e}")
+        elif file.name.endswith((".xlsx")):
+            try:
+                df = pd.read_excel(file)
+                text += df.to_string()
+            except Exception as e:
+                st.error(f"Error reading Excel file: {e}")
+        elif file.name.endswith((".csv")):
+            try:
+                df = pd.read_csv(file, encoding='latin1')
+                text += df.to_string()
+            except Exception as e:
+                st.error(f"Error reading CSV file: {e}")
+        else:
+            st.error(f"Unsupported file type: {file.name}")
+    return text
+
+
+def get_text_chunks(text):
+    text_splitter = RecursiveCharacterTextSplitter(chunk_size=10000, chunk_overlap=1000)
+    chunks = text_splitter.split_text(text)
+    return chunks
+
+
+def get_vector_store(text_chunks):
+    embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001",
+                                              google_api_key=os.environ.get("GOOGLE_API_KEY"))
+    documents = [Document(page_content=chunk) for chunk in text_chunks]  # Assign page_content
+    vector_store = FAISS.from_documents(documents, embedding=embeddings)
+    vector_store.save_local("faiss_index")
+    # return vector_store
+
+# def save_vector_store_local():
+#     if os.path.exists("faiss_index"):
+#         shutil.make_archive("faiss_index", 'zip', "faiss_index")
+#         shutil.move("faiss_index.zip", "release/faiss_index.zip")
+#     else:
+#         print("faiss_index directory not found.")
+
+def get_conversational_chain():
+    prompt_template = """
+    Answer the following question based on the provided context. Prioritize using the information provided in the context before using your general understanding. Avoid adding information that is not mentioned in the context or contradicts it. If the answer cannot be found in the context, provide an answer based on your understanding and clearly indicate that it is not directly supported by the context. You can also include a confidence score (0-100) to indicate how certain you are about your answer.
+
+    Context:\n {context}
+
+    Question: \n {question}
+
+    Answer: [answer] (Confidence score: [0-100])
+    """
+    model = ChatGoogleGenerativeAI(model="gemini-pro", temperature=0.7)
+
+    prompt = PromptTemplate(template=prompt_template, input_variables=["context", "question"])
+    chain = load_qa_chain(model, chain_type="stuff", prompt=prompt)
+    return chain
+
+
+def user_input(user_question):
+    with st.spinner(text="Analysing the files.."):
+        embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001",
+                                                  google_api_key=os.environ.get("GOOGLE_API_KEY"))
+        new_db = FAISS.load_local("faiss_index", embeddings)
+        docs = new_db.similarity_search(user_question)
+        chain = get_conversational_chain()
+        response = chain.invoke(
+            {"input_documents": docs, "question": user_question},
+            return_only_outputs=True
+        )
+        st.text("\nReply:")
+        st.text_area(response["output_text"], disabled=True, key="response", height=300)
+
+def page_setup():
+    st.markdown(
+        """
+        <style>
+        .reportview-container {
+            width: 100%;
+            padding-right: 0;
+            padding-left: 0;
+            }
+        .main {
+            max-width: 100%;
+            background: linear-gradient(to bottom , #FFFFFF, #f0f2f6);
+            }
+        [data-testid="stAppViewBlockContainer"] {
+            width: 100%; /* Set the width to 100% */
+            max-width: 128rem; /* Set the max width to 128rem */
+            margin: 0 auto; /* Center the container horizontally */
+        }
+        [data-testid="stVerticalBlockBorderWrapper"] {
+            width: 80%; /* Set the width to 100% */
+            max-width: 128rem; /* Set the max width to 128rem */
+            margin: 0 auto; /* Center the container horizontally */
+        }
+        [data-testid="stExpander"] {
+            width: 80%; /* Set the width to 100% */
+            max-width: 128rem; /* Set the max width to 128rem */
+            margin: 0 auto; /* Center the container horizontally */
+        }
+        [data-testid="stFileUploader"] {
+            width: 100%; /* Set the width to 100% */
+            margin-left: 0%; /* Set the max width to 128rem */
+        }
+
+    [data-testid="textInputRootElement"] {
+            width: 100%; /* Set the width to 100% */
+            margin-left: 0%; /* Set the max width to 128rem */
+        }
+
+        [data-testid="baseButton-secondary"] {
+            margin-left: 30%; /* Set the max width to 128rem */
+        } 
+     [data-testid="stHeader"] {
+
+                    background-repeat: no-repeat;
+                    background-position: 1%;
+                    height: 11%;
+                    background-size: 5%;
+        }
+        [data-testid="stButton"] {
+            display: inline-block;
+        }
+     [data-testid="stIFrame"]{
+            color-scheme : unset !important;
+            height:5rem;
+        }
+
+        </style>
+        """,
+        unsafe_allow_html=True
+    )
+    return
+
+def connect_blob():
+    # Set the connection string, container name, and blob name
+    connection_string = os.getenv("BLOB_CON")
+    container = os.getenv("BLOB_CONTAINER")
+    account_url = os.getenv("BLOB_ACC_URL")
+    account_name=os.getenv("BLOB_ACC_NAME")
+    account_key=os.getenv("BLOB_ACC_KEY")
+    conatinerBlob = ContainerClient.from_connection_string(conn_str=connection_string,container_name=container)   
+    blob_list = conatinerBlob.list_blobs()
+    st.write("List of uploaded files - (all files) :")
+    for blob in blob_list:
+        st.write(blob.name + ' - ' + blob.last_modified.strftime('%m/%d/%Y, %H:%M:%S') + '\n')
+        blob_client = conatinerBlob.get_blob_client(blob)
+        #st.write("Reading binary data : ")
+        st.write(blob_client.download_blob(offset=1,length=50).read())
+        #st.write(blob_client.download_blob().readall())
+        #st.write(blob_client.download_blob(offset=1,length=100).chunks)
+        
+def main():
+    if 'sidebar_state' not in st.session_state:
+        st.session_state.sidebar_state = 'expanded' 
+    if 'username' not in st.session_state:
+        st.session_state.username = ''
+    
+    st.set_page_config("Adactin Bot", page_icon=":🤖:", initial_sidebar_state="collapsed")
+    st.header( st.session_state.username + ', How may I assist you in finding what you are looking for today ', divider='rainbow')
+    page_setup()
+    common.set_headerImage('./images/adactin_logo.png')
+    is_FileReadingEnabled = False
+  
+    # Check login state
+    if common.session_state.authState == True:
+        searchoptions = st.radio("Search ",["In Memory","Storage"],index=0,horizontal=True,label_visibility='visible')
+        if searchoptions == 'In Memory':
+            with st.container(border=True):
+                files = st.file_uploader("Upload PDF, DOC/DOCX, Excel or CSV Files", accept_multiple_files=True)
+                if is_FileReadingEnabled:
+                    with st.spinner("Processing..."):
+                        raw_text = get_text_from_files(files)
+                        if not raw_text:  # Check for any errors during file reading
+                            st.error("Failed to read any files. Check for errors and try again.")
+                        else:
+                            text_chunks = get_text_chunks(raw_text)
+                            get_vector_store(text_chunks)
+                            # save_vector_store_local()  # Save vector store locally
+                            st.success("Done")
+        else:
+            connect_blob()
+            
+        with st.container(border=True):
+            user_question = st.text_input("",
+                                          value="",
+                                          key="user_input",
+                                          placeholder="Chat with Adactin Bot",
+                                          )
+            if user_question:
+                if files:
+                    is_FileReadingEnabled = True
+                    user_input(user_question)
+                    is_FileReadingEnabled = False
+        
+        
+    else:
+        st.write('')
+        # Login UI
+    
+    # region Footer
+    common.apply_footer()
+    # end region
+
+
+if __name__ == "__main__":
+    main()
+
+
+# merged with all the UI and working files
